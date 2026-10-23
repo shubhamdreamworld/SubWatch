@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/presets.dart';
 import '../data/store.dart';
 import '../l10n/strings.dart';
+import '../ui/parts.dart';
 
 /// "Find a film or show in my apps": the title searched inside each streaming
 /// service the person pays for (the service's own search page, which hands
@@ -52,6 +53,8 @@ class _FindScreenState extends State<FindScreen> {
     return ListenableBuilder(
       listenable: Listenable.merge([widget.store, Lang.current, _q]),
       builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        final tt = Theme.of(context).textTheme;
         final mine = <Preset>[];
         for (final s in widget.store.active) {
           final p = presetById(s.presetId);
@@ -63,57 +66,114 @@ class _FindScreenState extends State<FindScreen> {
         return Scaffold(
           body: CustomScrollView(
             slivers: [
-              SliverAppBar.large(title: Text(t('find_title'))),
+              SliverSafeArea(
+                bottom: false,
+                sliver: SliverToBoxAdapter(
+                  child: ScreenHead(title: t('find_title')),
+                ),
+              ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 sliver: SliverList.list(
                   children: [
                     TextField(
                       key: const ValueKey('find-q'),
                       controller: _q,
                       textInputAction: TextInputAction.search,
+                      style: tt.titleMedium,
                       decoration: InputDecoration(
-                        labelText: t('find_hint'),
-                        prefixIcon: const Icon(Icons.search),
-                        border: const OutlineInputBorder(),
+                        hintText: t('find_hint'),
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: title.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: _q.clear,
+                              ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     if (mine.isEmpty)
-                      Text(t('find_none'))
-                    else ...[
-                      Text(
-                        t('find_in_your_apps'),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      for (final p in mine)
-                        ListTile(
-                          key: ValueKey('find-${p.id}'),
-                          contentPadding: EdgeInsets.zero,
-                          enabled: title.isNotEmpty,
-                          leading: CircleAvatar(
-                            backgroundColor: Color(p.color),
-                            radius: 14,
-                          ),
-                          title: Text(tp('find_in', {'name': p.name})),
-                          trailing: const Icon(Icons.open_in_new),
-                          onTap: title.isEmpty
-                              ? null
-                              : () => _go(searchLink(p, title)!),
+                      Panel(
+                        child: Row(
+                          children: [
+                            Icon(Icons.live_tv_rounded, color: scheme.outline),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                t('find_none'),
+                                style: tt.bodyMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+                      )
+                    else ...[
+                      SectionHead(t('find_in_your_apps')),
+                      Panel(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < mine.length; i++) ...[
+                              if (i > 0) const Divider(indent: 68),
+                              ListTile(
+                                key: ValueKey('find-${mine[i].id}'),
+                                enabled: title.isNotEmpty,
+                                leading: ServiceMark(
+                                  name: mine[i].name,
+                                  color: Color(mine[i].color),
+                                  size: 40,
+                                  glow: false,
+                                ),
+                                title: Text(
+                                  tp('find_in', {'name': mine[i].name}),
+                                ),
+                                trailing: Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 20,
+                                  color: title.isEmpty
+                                      ? scheme.outline
+                                      : scheme.primary,
+                                ),
+                                onTap: title.isEmpty
+                                    ? null
+                                    : () => _go(searchLink(mine[i], title)!),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                     if (title.isNotEmpty) ...[
-                      const Divider(height: 32),
-                      ListTile(
-                        key: const ValueKey('find-web'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.travel_explore),
-                        title: Text(t('find_web')),
-                        subtitle: Text(t('find_web_body')),
-                        onTap: () => _go(
-                          Uri.https('www.google.com', '/search', {
-                            'q': '$title watch online India',
-                          }),
+                      const SizedBox(height: 16),
+                      Panel(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: ListTile(
+                          key: const ValueKey('find-web'),
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.travel_explore_rounded),
+                          ),
+                          title: Text(t('find_web')),
+                          subtitle: Text(t('find_web_body')),
+                          trailing: Icon(
+                            Icons.open_in_new_rounded,
+                            size: 20,
+                            color: scheme.primary,
+                          ),
+                          onTap: () => _go(
+                            Uri.https('www.google.com', '/search', {
+                              'q': '$title watch online India',
+                            }),
+                          ),
                         ),
                       ),
                     ],

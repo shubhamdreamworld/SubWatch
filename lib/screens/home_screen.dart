@@ -43,6 +43,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _reading = false;
   bool _yearly = false;
 
+  /// The category chip picked; null is "All".
+  String? _category;
+
   @override
   void initState() {
     super.initState();
@@ -112,6 +115,10 @@ class _HomeScreenState extends State<HomeScreen> {
     await _open(draft: guess);
   }
 
+  /// The category of [s]: its service's, or "Other".
+  static String categoryOf(Subscription s) =>
+      presetById(s.presetId)?.category ?? 'Other';
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -120,7 +127,19 @@ class _HomeScreenState extends State<HomeScreen> {
         final items = store.items;
         final suggestions = store.suggestions;
         final events = store.events;
-        // Sections, then the list; the list's rows sit closer together.
+        final categories = <String>{
+          for (final s in items) categoryOf(s),
+        }.toList()..sort();
+        final picked = _category != null && categories.contains(_category)
+            ? _category
+            : null;
+        final shown = picked == null
+            ? items
+            : [
+                for (final s in items)
+                  if (categoryOf(s) == picked) s,
+              ];
+        final monthlyShown = shown.fold<double>(0, (a, s) => a + s.monthlyCost);
         final sections = <Widget>[
           if (events.isNotEmpty) _Detected(store: store, events: events),
           if (items.isEmpty)
@@ -130,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
               store: store,
               yearly: _yearly,
               onPeriod: (y) => setState(() => _yearly = y),
+              onOpen: (s) => _open(existing: s),
             ),
           if (suggestions.isNotEmpty)
             _Suggestions(
@@ -144,6 +164,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ];
         final tt = Theme.of(context).textTheme;
+        final scheme = Theme.of(context).colorScheme;
+        final now = DateTime.now();
         return Scaffold(
           // With nothing listed, the welcome card has its own "add".
           floatingActionButton: items.isEmpty
@@ -151,40 +173,41 @@ class _HomeScreenState extends State<HomeScreen> {
               : FloatingActionButton.extended(
                   key: const ValueKey('add'),
                   onPressed: () => _open(),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add_rounded),
                   label: Text(t('add_subscription')),
                 ),
           body: CustomScrollView(
             slivers: [
-              SliverAppBar.large(
-                title: Text(t('app_name')),
-                actions: [
-                  if (items.isNotEmpty)
-                    IconButton(
-                      key: const ValueKey('calendar'),
-                      tooltip: t('calendar_title'),
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => CalendarScreen(store: store),
+              SliverSafeArea(
+                bottom: false,
+                sliver: SliverToBoxAdapter(
+                  child: ScreenHead(
+                    eyebrow:
+                        '${greeting(now)} · ${now.day} ${t('month_${now.month}')}',
+                    title: t('app_name'),
+                    actions: [
+                      if (items.isNotEmpty)
+                        IconDisc(
+                          key: const ValueKey('calendar'),
+                          tooltip: t('calendar_title'),
+                          icon: const Icon(Icons.calendar_month_outlined),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CalendarScreen(store: store),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  if (ReceiptReader.supported || widget.readReceipt != null)
-                    IconButton(
-                      key: const ValueKey('scan'),
-                      tooltip: t('scan_tooltip'),
-                      icon: _reading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.document_scanner_outlined),
-                      onPressed: _reading ? null : _pickAndRead,
-                    ),
-                  const SizedBox(width: 4),
-                ],
+                      if (ReceiptReader.supported || widget.readReceipt != null)
+                        IconDisc(
+                          key: const ValueKey('scan'),
+                          tooltip: t('scan_tooltip'),
+                          busy: _reading,
+                          icon: const Icon(Icons.document_scanner_outlined),
+                          onTap: _reading ? null : _pickAndRead,
+                        ),
+                    ],
+                  ),
+                ),
               ),
               if (!store.loaded)
                 const SliverFillRemaining(
@@ -192,44 +215,141 @@ class _HomeScreenState extends State<HomeScreen> {
                 )
               else ...[
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   sliver: SliverList.separated(
                     itemCount: sections.length,
                     itemBuilder: (_, i) => sections[i],
-                    separatorBuilder: (_, _) => const SizedBox(height: 16),
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
                   ),
                 ),
-                if (items.isNotEmpty)
+                if (items.isNotEmpty) ...[
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                     sliver: SliverToBoxAdapter(
                       child: SectionHead(
                         t('your_subscriptions'),
-                        trailing: Text(
-                          '${items.length}',
-                          style: tt.titleMedium,
+                        subtitle: picked == null
+                            ? tp('per_month_active', {
+                                'amount': rupeesRounded(store.monthlyTotal),
+                                'n': '${store.active.length}',
+                              })
+                            : tp('per_month', {
+                                'amount': rupeesRounded(monthlyShown),
+                              }),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text('${shown.length}', style: tt.labelLarge),
                         ),
                       ),
                     ),
                   ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
-                  sliver: SliverList.separated(
-                    itemCount: items.length,
-                    itemBuilder: (_, i) => _SubscriptionTile(
-                      key: ValueKey('sub-${items[i].id}'),
-                      s: items[i],
-                      today: store.today,
-                      onTap: () => _open(existing: items[i]),
+                  if (categories.length > 1)
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 44,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          children: [
+                            _Chip(
+                              label: t('cat_all'),
+                              selected: picked == null,
+                              onTap: () => setState(() => _category = null),
+                            ),
+                            for (final c in categories)
+                              _Chip(
+                                label: c,
+                                selected: picked == c,
+                                onTap: () => setState(() => _category = c),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  ),
+                ],
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 110),
+                  sliver: shown.isEmpty && items.isNotEmpty
+                      ? SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              t('nothing_here'),
+                              textAlign: TextAlign.center,
+                              style: tt.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        )
+                      : SliverList.separated(
+                          itemCount: shown.length,
+                          itemBuilder: (_, i) => _SubscriptionTile(
+                            key: ValueKey('sub-${shown[i].id}'),
+                            s: shown[i],
+                            today: store.today,
+                            onTap: () => _open(existing: shown[i]),
+                          ),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                        ),
                 ),
               ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// A filter chip: dark when picked, quiet otherwise.
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: reduce ? Duration.zero : Motion.normal,
+            curve: Motion.ease,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? scheme.onSurface : scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              label,
+              style: tt.labelLarge?.copyWith(
+                color: selected ? scheme.surface : scheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -242,52 +362,80 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tones = Theme.of(context).tones;
     final tt = Theme.of(context).textTheme;
-    final fg = scheme.onPrimaryContainer;
+    final fg = tones.onHero;
     final waiting = store.autoDetect;
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: surfaceBox(
-        scheme,
-        color: scheme.primaryContainer,
-        radius: Radii.l,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            waiting ? Icons.hourglass_top_rounded : Icons.auto_awesome,
-            size: 36,
-            color: fg,
-          ),
-          const SizedBox(height: 16),
-          Text(t('empty_title'), style: tt.headlineSmall?.copyWith(color: fg)),
-          const SizedBox(height: 8),
-          Text(
-            waiting ? t('auto_waiting') : t('empty_body'),
-            style: tt.bodyLarge?.copyWith(color: fg),
-          ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (canAutoDetect && !waiting)
-                FilledButton.icon(
-                  key: const ValueKey('auto-setup'),
-                  onPressed: () => turnOnAutoDetect(context, store),
-                  icon: const Icon(Icons.auto_awesome),
-                  label: Text(t('empty_auto_button')),
-                ),
-              OutlinedButton(
-                key: const ValueKey('add-manual'),
-                onPressed: onAdd,
-                child: Text(t('empty_manual')),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.l),
+      child: Container(
+        decoration: BoxDecoration(gradient: tones.hero),
+        child: Stack(
+          children: [
+            Positioned.fill(child: Sheen(color: Colors.white)),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: tones.lime,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      waiting
+                          ? Icons.hourglass_top_rounded
+                          : Icons.auto_awesome_rounded,
+                      size: 26,
+                      color: tones.onLime,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    t('empty_title'),
+                    style: tt.headlineMedium?.copyWith(color: fg),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    waiting ? t('auto_waiting') : t('empty_body'),
+                    style: tt.bodyLarge?.copyWith(color: tones.onHeroMuted),
+                  ),
+                  const SizedBox(height: 22),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      if (canAutoDetect && !waiting)
+                        FilledButton.icon(
+                          key: const ValueKey('auto-setup'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tones.lime,
+                            foregroundColor: tones.onLime,
+                          ),
+                          onPressed: () => turnOnAutoDetect(context, store),
+                          icon: const Icon(Icons.auto_awesome_rounded),
+                          label: Text(t('empty_auto_button')),
+                        ),
+                      OutlinedButton(
+                        key: const ValueKey('add-manual'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: fg,
+                          side: BorderSide(color: fg.withValues(alpha: 0.5)),
+                        ),
+                        onPressed: onAdd,
+                        child: Text(t('empty_manual')),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -302,25 +450,32 @@ class _Detected extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tones = Theme.of(context).tones;
     final tt = Theme.of(context).textTheme;
-    final fg = scheme.onSecondaryContainer;
-    return Container(
+    return Panel(
       key: const ValueKey('detected'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      decoration: surfaceBox(scheme, color: scheme.secondaryContainer),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: fg, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  t('detected_title'),
-                  style: tt.titleSmall?.copyWith(color: fg),
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: tones.lime,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  color: tones.onLime,
+                  size: 16,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(t('detected_title'), style: tt.titleSmall)),
               TextButton(
                 key: const ValueKey('detected-ok'),
                 onPressed: store.clearEvents,
@@ -328,10 +483,11 @@ class _Detected extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 4),
           for (final e in events.take(5))
             Padding(
               key: ValueKey('event-${e.subId}-${e.at.millisecondsSinceEpoch}'),
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 children: [
                   ServiceMark(
@@ -339,7 +495,8 @@ class _Detected extends StatelessWidget {
                     color: Color(
                       presetNamed(e.name)?.color ?? scheme.secondary.toARGB32(),
                     ),
-                    size: 32,
+                    size: 34,
+                    glow: false,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -353,17 +510,16 @@ class _Detected extends StatelessWidget {
                                 : 'detected_updated',
                             {'name': e.name, 'amount': rupees(e.amount)},
                           ),
-                          style: tt.bodyMedium?.copyWith(
-                            color: fg,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: tt.titleSmall,
                         ),
                         Text(
                           tp('detected_when', {
                             'date': ddmmyyyy(e.at),
                             'time': clock12(e.at),
                           }),
-                          style: tt.bodySmall?.copyWith(color: fg),
+                          style: tt.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -391,23 +547,88 @@ Preset? presetNamed(String name) {
   return null;
 }
 
-/// The spend: a month or a year, where it goes, and what is due soon.
+/// Month / Year, as one pill with a sliding thumb.
+class _PeriodToggle extends StatelessWidget {
+  const _PeriodToggle({required this.yearly, required this.onChanged});
+  final bool yearly;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = Theme.of(context).tones;
+    final tt = Theme.of(context).textTheme;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    Widget seg(String text, Key key, bool on) => Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: () => onChanged(key == const ValueKey('period-year')),
+        child: Center(
+          child: Text(
+            text,
+            key: key,
+            style: tt.labelLarge?.copyWith(
+              color: on ? tones.heroBottom : tones.onHero,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Container(
+      key: const ValueKey('period'),
+      width: 150,
+      height: 36,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: reduce ? Duration.zero : Motion.normal,
+            curve: Motion.ease,
+            alignment: yearly ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              seg(t('view_month'), const ValueKey('period-month'), !yearly),
+              seg(t('view_year'), const ValueKey('period-year'), yearly),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The spend: a month or a year, where it goes, and what is next.
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.store,
     required this.yearly,
     required this.onPeriod,
+    required this.onOpen,
   });
   final SubscriptionStore store;
   final bool yearly;
   final ValueChanged<bool> onPeriod;
+  final ValueChanged<Subscription> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tones = Theme.of(context).tones;
     final tt = Theme.of(context).textTheme;
-    // A deep primary card: the one loud surface on the screen.
-    final fg = scheme.onPrimary;
+    final fg = tones.onHero;
     final n = '${store.active.length}';
     final amount = yearly ? store.yearlyTotal : store.monthlyTotal;
     final other = yearly
@@ -421,183 +642,215 @@ class _Hero extends StatelessWidget {
           });
     final shares = byService(store.items);
     final due = store.dueSoon;
+    final today = store.today;
+    final active = store.active.toList()
+      ..sort(
+        (a, b) =>
+            a.daysUntilRenewal(today).compareTo(b.daysUntilRenewal(today)),
+      );
+    final next = active.firstOrNull;
     final reduce = MediaQuery.of(context).disableAnimations;
     Color colorOf(ServiceShare s) =>
         Color(s.color ?? scheme.primary.toARGB32());
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-      decoration: surfaceBox(
-        scheme,
-        color: scheme.primary,
-        radius: Radii.l,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t('you_spend'),
-                  style: tt.labelLarge?.copyWith(color: fg),
-                ),
-              ),
-              SegmentedButton<bool>(
-                key: const ValueKey('period'),
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  foregroundColor: fg,
-                  selectedForegroundColor: scheme.primary,
-                  selectedBackgroundColor: fg,
-                  side: BorderSide(color: fg.withValues(alpha: 0.5)),
-                ),
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(
-                      t('view_month'),
-                      key: const ValueKey('period-month'),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(
-                      t('view_year'),
-                      key: const ValueKey('period-year'),
-                    ),
-                  ),
-                ],
-                selected: {yearly},
-                onSelectionChanged: (v) => onPeriod(v.first),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          AnimatedSwitcher(
-            duration: reduce
-                ? Duration.zero
-                : const Duration(milliseconds: 220),
-            transitionBuilder: (c, a) => FadeTransition(
-              opacity: a,
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 0.15),
-                  end: Offset.zero,
-                ).animate(a),
-                child: c,
-              ),
-            ),
-            child: Row(
-              key: ValueKey(yearly),
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: Text(
-                    rupeesRounded(amount),
-                    key: const ValueKey('hero-amount'),
-                    maxLines: 1,
-                    style: tt.displaySmall?.copyWith(color: fg),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  t(yearly ? 'unit_year' : 'unit_month'),
-                  key: const ValueKey('hero-unit'),
-                  style: tt.titleMedium?.copyWith(color: fg),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            other,
-            key: const ValueKey('hero-other'),
-            style: tt.bodyMedium?.copyWith(color: fg.withValues(alpha: 0.8)),
-          ),
-          if (shares.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SpendStrip(
-              parts: [
-                for (final s in shares) (value: s.monthly, color: colorOf(s)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 14,
-              runSpacing: 6,
-              children: [
-                for (final s in shares.take(4))
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: colorOf(s),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(s.name, style: tt.labelMedium?.copyWith(color: fg)),
-                    ],
-                  ),
-                if (shares.length > 4)
-                  Text(
-                    '+${shares.length - 4}',
-                    style: tt.labelMedium?.copyWith(color: fg),
-                  ),
-              ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.l),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: tones.hero,
+          boxShadow: [
+            BoxShadow(
+              color: tones.heroBottom.withValues(alpha: 0.35),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
             ),
           ],
-          if (due.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Container(
-              key: const ValueKey('due-soon'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: surfaceBox(
-                scheme,
-                color: scheme.surface.withValues(alpha: 0.6),
-                radius: Radii.s,
-              ),
-              child: Row(
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(child: Sheen(color: Colors.white)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.notifications_active_outlined,
-                    size: 20,
-                    color: scheme.tertiary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tp('due_soon', {
-                            'n': '${due.length}',
-                            'amount': rupees(
-                              due.fold<double>(0, (a, s) => a + s.price),
-                            ),
-                          }),
-                          style: tt.bodyMedium?.copyWith(
-                            color: scheme.onSurface,
-                            fontWeight: FontWeight.w600,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t('you_spend').toUpperCase(),
+                          style: tt.labelMedium?.copyWith(
+                            color: tones.onHeroMuted,
+                            letterSpacing: 1.4,
                           ),
                         ),
+                      ),
+                      _PeriodToggle(yearly: yearly, onChanged: onPeriod),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  AnimatedSwitcher(
+                    duration: reduce ? Duration.zero : Motion.normal,
+                    switchInCurve: Motion.ease,
+                    transitionBuilder: (c, a) => FadeTransition(
+                      opacity: a,
+                      child: SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0, 0.18),
+                          end: Offset.zero,
+                        ).animate(a),
+                        child: c,
+                      ),
+                    ),
+                    child: Row(
+                      key: ValueKey(yearly),
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              rupeesRounded(amount),
+                              key: const ValueKey('hero-amount'),
+                              maxLines: 1,
+                              style: tt.displayMedium?.copyWith(color: fg),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         Text(
-                          due.map((s) => s.name).join(', '),
-                          style: tt.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          t(yearly ? 'unit_year' : 'unit_month'),
+                          key: const ValueKey('hero-unit'),
+                          style: tt.titleMedium?.copyWith(
+                            color: tones.onHeroMuted,
                           ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    other,
+                    key: const ValueKey('hero-other'),
+                    style: tt.bodyMedium?.copyWith(color: tones.onHeroMuted),
+                  ),
+                  if (shares.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    SpendStrip(
+                      height: 10,
+                      parts: [
+                        for (final s in shares)
+                          (value: s.monthly, color: colorOf(s)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 6,
+                      children: [
+                        for (final s in shares.take(4))
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: colorOf(s),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                s.name,
+                                style: tt.labelMedium?.copyWith(
+                                  color: tones.onHeroMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (shares.length > 4)
+                          Text(
+                            '+${shares.length - 4}',
+                            style: tt.labelMedium?.copyWith(
+                              color: tones.onHeroMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (next != null) ...[
+                    const SizedBox(height: 18),
+                    Material(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(Radii.s),
+                      child: InkWell(
+                        key: due.isNotEmpty
+                            ? const ValueKey('due-soon')
+                            : const ValueKey('next-up'),
+                        borderRadius: BorderRadius.circular(Radii.s),
+                        onTap: () => onOpen(next),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+                          child: Row(
+                            children: [
+                              ServiceMark(
+                                name: next.name,
+                                color: serviceColor(next, scheme),
+                                size: 32,
+                                glow: false,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      due.isNotEmpty
+                                          ? tp('due_soon', {
+                                              'n': '${due.length}',
+                                              'amount': rupees(
+                                                due.fold<double>(
+                                                  0,
+                                                  (a, s) => a + s.price,
+                                                ),
+                                              ),
+                                            })
+                                          : '${t('next_up')} · ${next.name}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: tt.titleSmall?.copyWith(color: fg),
+                                    ),
+                                    Text(
+                                      due.isNotEmpty
+                                          ? due.map((s) => s.name).join(', ')
+                                          : '${inDaysText(next.daysUntilRenewal(today))} · ${rupees(next.price)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: tt.bodySmall?.copyWith(
+                                        color: tones.onHeroMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: tones.onHeroMuted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -622,18 +875,27 @@ class _ComingUp extends StatelessWidget {
           (a, b) =>
               a.daysUntilRenewal(today).compareTo(b.daysUntilRenewal(today)),
         );
+    final total = soon.fold<double>(0, (a, s) => a + s.price);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHead(t('coming_up')),
+        SectionHead(
+          t('coming_up'),
+          subtitle: soon.isEmpty
+              ? null
+              : tp('cal_month_total', {'amount': rupees(total)}),
+        ),
         if (soon.isEmpty)
           Padding(
             padding: const EdgeInsets.only(left: 4),
-            child: Text(t('coming_none'), style: tt.bodyMedium),
+            child: Text(
+              t('coming_none'),
+              style: tt.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
           )
         else
           SizedBox(
-            height: 150,
+            height: 138,
             child: ListView.separated(
               key: const ValueKey('coming-up'),
               scrollDirection: Axis.horizontal,
@@ -644,18 +906,17 @@ class _ComingUp extends StatelessWidget {
                 final s = soon[i];
                 final u = urgencyOf(s, today);
                 final hot = u != Urgency.calm;
-                return Material(
-                  color: hot
-                      ? scheme.tertiaryContainer
-                      : scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(Radii.m),
-                  child: InkWell(
-                    key: ValueKey('upcoming-${s.id}'),
-                    borderRadius: BorderRadius.circular(Radii.m),
-                    onTap: () => onOpen(s),
-                    child: Container(
-                      width: 136,
-                      padding: const EdgeInsets.all(14),
+                final (bg, fg) = urgencyColors(context, u);
+                final color = serviceColor(s, scheme);
+                return PressScale(
+                  key: ValueKey('upcoming-${s.id}'),
+                  onTap: () => onOpen(s),
+                  child: Panel(
+                    color: hot ? bg : null,
+                    border: !hot,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                    child: SizedBox(
+                      width: 116,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -664,16 +925,10 @@ class _ComingUp extends StatelessWidget {
                             children: [
                               DateLeaf(
                                 date: s.nextRenewal(today),
-                                color: hot
-                                    ? scheme.onTertiaryContainer
-                                    : scheme.onSurface,
+                                color: hot ? fg : scheme.onSurface,
                               ),
                               const Spacer(),
-                              ServiceMark(
-                                name: s.name,
-                                color: serviceColor(s, scheme),
-                                size: 30,
-                              ),
+                              ServiceMark(name: s.name, color: color, size: 30),
                             ],
                           ),
                           const Spacer(),
@@ -681,14 +936,17 @@ class _ComingUp extends StatelessWidget {
                             s.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: tt.titleSmall,
+                            style: tt.titleSmall?.copyWith(
+                              color: hot ? fg : scheme.onSurface,
+                            ),
                           ),
                           Text(
                             rupees(s.price),
-                            style: tt.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                            style: tt.titleMedium?.copyWith(
+                              color: hot ? fg : scheme.onSurface,
                             ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             s.inTrial(today)
                                 ? t('trial_ends')
@@ -697,7 +955,7 @@ class _ComingUp extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: tt.labelSmall?.copyWith(
                               color: hot
-                                  ? scheme.onTertiaryContainer
+                                  ? fg.withValues(alpha: 0.85)
                                   : scheme.onSurfaceVariant,
                             ),
                           ),
@@ -730,22 +988,27 @@ class _Suggestions extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return Container(
+    return Panel(
       key: const ValueKey('suggestions'),
-      padding: const EdgeInsets.all(16),
-      decoration: surfaceBox(scheme),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.phone_android, size: 18, color: scheme.primary),
+              Icon(
+                Icons.phone_android_rounded,
+                size: 18,
+                color: scheme.primary,
+              ),
               const SizedBox(width: 8),
               Expanded(child: Text(t('found_title'), style: tt.titleSmall)),
             ],
           ),
           const SizedBox(height: 2),
-          Text(t('found_body'), style: tt.bodySmall),
+          Text(
+            t('found_body'),
+            style: tt.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -754,8 +1017,7 @@ class _Suggestions extends StatelessWidget {
               for (final p in presets)
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: scheme.surface,
-                    border: Border.all(color: scheme.outlineVariant),
+                    color: scheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(Radii.s),
                   ),
                   child: Row(
@@ -775,12 +1037,17 @@ class _Suggestions extends StatelessWidget {
                               ServiceMark(
                                 name: p.name,
                                 color: Color(p.color),
-                                size: 26,
+                                size: 28,
+                                glow: false,
                               ),
                               const SizedBox(width: 8),
                               Text(p.name, style: tt.labelLarge),
                               const SizedBox(width: 4),
-                              Icon(Icons.add, size: 18, color: scheme.primary),
+                              Icon(
+                                Icons.add_rounded,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
                             ],
                           ),
                         ),
@@ -790,7 +1057,7 @@ class _Suggestions extends StatelessWidget {
                         tooltip: t('not_mine'),
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close_rounded),
                         onPressed: () => onDismiss(p),
                       ),
                     ],
@@ -819,89 +1086,89 @@ class _SubscriptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tones = Theme.of(context).tones;
     final tt = Theme.of(context).textTheme;
     final trial = s.inTrial(today);
+    final color = serviceColor(s, scheme);
     final detail = [
       if (s.plan.isNotEmpty) s.plan,
       t('cycle_${s.cycle.wire}'),
     ].join(' · ');
     return Opacity(
       opacity: s.active ? 1 : 0.55,
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(Radii.m),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.m),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ServiceMark(name: s.name, color: serviceColor(s, scheme)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.titleMedium,
-                      ),
-                      Text(
-                        detail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (trial || s.source == SubSource.detected) ...[
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: [
-                            if (trial)
-                              Tag(
-                                text: t('badge_trial'),
-                                icon: Icons.card_giftcard,
-                              ),
-                            if (s.source == SubSource.detected)
-                              Tag(
-                                text: t('badge_detected'),
-                                icon: Icons.auto_awesome,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+      child: PressScale(
+        onTap: onTap,
+        child: Panel(
+          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+          child: Row(
+            children: [
+              CycleRing(
+                progress: s.active ? cycleProgress(s, today) : 0,
+                color: color,
+                size: 52,
+                child: ServiceMark(name: s.name, color: color, size: 38),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      rupees(s.price),
-                      style: tt.titleMedium?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      s.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    DuePill(
-                      text: !s.active
-                          ? t('paused')
-                          : (trial
-                                ? t('trial_ends')
-                                : inDaysText(s.daysUntilRenewal(today))),
-                      urgency: s.active ? urgencyOf(s, today) : Urgency.calm,
-                    ),
+                    if (trial || s.source == SubSource.detected) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          if (trial)
+                            Tag(
+                              text: t('badge_trial'),
+                              icon: Icons.card_giftcard_rounded,
+                              color: tones.good,
+                              onColor: tones.onGood,
+                            ),
+                          if (s.source == SubSource.detected)
+                            Tag(
+                              text: t('badge_detected'),
+                              icon: Icons.auto_awesome_rounded,
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(rupees(s.price), style: tt.titleMedium),
+                  const SizedBox(height: 6),
+                  DuePill(
+                    text: !s.active
+                        ? t('paused')
+                        : (trial
+                              ? t('trial_ends')
+                              : inDaysText(s.daysUntilRenewal(today))),
+                    urgency: s.active ? urgencyOf(s, today) : Urgency.calm,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
