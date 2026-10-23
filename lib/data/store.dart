@@ -12,7 +12,8 @@ import '../services/backup.dart';
 import 'presets.dart';
 
 class SubscriptionStore extends ChangeNotifier {
-  SubscriptionStore({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  SubscriptionStore({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   static const String _key = 'subwatch.subscriptions.v1';
   static const String _dismissedKey = 'subwatch.suggestions.dismissed.v1';
@@ -29,13 +30,13 @@ class SubscriptionStore extends ChangeNotifier {
 
   /// Installed services not yet added and not dismissed: one tap each.
   List<Preset> get suggestions => [
-        for (final p in kPresets)
-          if (p.androidPackage != null &&
-              _installed.contains(p.androidPackage) &&
-              !_dismissed.contains(p.id) &&
-              !_items.any((s) => s.presetId == p.id))
-            p,
-      ];
+    for (final p in kPresets)
+      if (p.androidPackage != null &&
+          _installed.contains(p.androidPackage) &&
+          !_dismissed.contains(p.id) &&
+          !_items.any((s) => s.presetId == p.id))
+        p,
+  ];
 
   void setInstalled(Set<String> packages) {
     _installed = {...packages};
@@ -74,7 +75,8 @@ class SubscriptionStore extends ChangeNotifier {
   }
 
   /// Active ones whose reminder window has started.
-  List<Subscription> get dueSoon => active.where((s) => s.reminderDue(today)).toList();
+  List<Subscription> get dueSoon =>
+      active.where((s) => s.reminderDue(today)).toList();
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -103,7 +105,10 @@ class SubscriptionStore extends ChangeNotifier {
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode([for (final s in _items) s.toJson()]));
+    await prefs.setString(
+      _key,
+      jsonEncode([for (final s in _items) s.toJson()]),
+    );
   }
 
   Future<void> upsert(Subscription s) async {
@@ -174,12 +179,14 @@ class SubscriptionStore extends ChangeNotifier {
     _events
       ..clear()
       ..addAll([
-        for (final e in _decodeList(prefs.getString(_eventsKey))) ?DetectEvent.fromJson(e),
+        for (final e in _decodeList(prefs.getString(_eventsKey)))
+          ?DetectEvent.fromJson(e),
       ]);
     _past
       ..clear()
       ..addAll([
-        for (final e in _decodeList(prefs.getString(_pastKey))) ?PastPayment.fromJson(e),
+        for (final e in _decodeList(prefs.getString(_pastKey)))
+          ?PastPayment.fromJson(e),
       ]);
   }
 
@@ -204,15 +211,36 @@ class SubscriptionStore extends ChangeNotifier {
       switch (d.kind) {
         case DecisionKind.added:
           _items.add(d.after!);
-          _events.insert(0, DetectEvent(at: n.at, kind: d.kind, subId: d.after!.id, name: d.after!.name, amount: p.amount));
+          _events.insert(
+            0,
+            DetectEvent(
+              at: n.at,
+              kind: d.kind,
+              subId: d.after!.id,
+              name: d.after!.name,
+              amount: p.amount,
+            ),
+          );
           changed++;
         case DecisionKind.updated:
           final i = _items.indexWhere((x) => x.id == d.before!.id);
           if (i >= 0) _items[i] = d.after!;
-          _events.insert(0, DetectEvent(at: n.at, kind: d.kind, subId: d.after!.id, name: d.after!.name, amount: p.amount, before: d.before));
+          _events.insert(
+            0,
+            DetectEvent(
+              at: n.at,
+              kind: d.kind,
+              subId: d.after!.id,
+              name: d.after!.name,
+              amount: p.amount,
+              before: d.before,
+            ),
+          );
           changed++;
         case DecisionKind.remembered:
-          _past.add(PastPayment(p.merchantKey, p.amount, p.paidOn, p.merchant ?? ''));
+          _past.add(
+            PastPayment(p.merchantKey, p.amount, p.paidOn, p.merchant ?? ''),
+          );
         case DecisionKind.ignored:
           break;
       }
@@ -225,8 +253,14 @@ class SubscriptionStore extends ChangeNotifier {
     notifyListeners();
     await _save();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_eventsKey, jsonEncode([for (final e in _events) e.toJson()]));
-    await prefs.setString(_pastKey, jsonEncode([for (final x in _past) x.toJson()]));
+    await prefs.setString(
+      _eventsKey,
+      jsonEncode([for (final e in _events) e.toJson()]),
+    );
+    await prefs.setString(
+      _pastKey,
+      jsonEncode([for (final x in _past) x.toJson()]),
+    );
     return changed;
   }
 
@@ -243,7 +277,10 @@ class SubscriptionStore extends ChangeNotifier {
     notifyListeners();
     await _save();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_eventsKey, jsonEncode([for (final x in _events) x.toJson()]));
+    await prefs.setString(
+      _eventsKey,
+      jsonEncode([for (final x in _events) x.toJson()]),
+    );
   }
 
   /// Hides the detection card's events without undoing them.
@@ -257,7 +294,14 @@ class SubscriptionStore extends ChangeNotifier {
 
 /// One automatic change, for the "Detected automatically" card.
 class DetectEvent {
-  const DetectEvent({required this.at, required this.kind, required this.subId, required this.name, required this.amount, this.before});
+  const DetectEvent({
+    required this.at,
+    required this.kind,
+    required this.subId,
+    required this.name,
+    required this.amount,
+    this.before,
+  });
 
   final DateTime at;
   final DecisionKind kind;
@@ -269,18 +313,28 @@ class DetectEvent {
   final Subscription? before;
 
   Map<String, Object?> toJson() => {
-        'at': at.millisecondsSinceEpoch,
-        'kind': kind.name,
-        'subId': subId,
-        'name': name,
-        'amount': amount,
-        if (before != null) 'before': before!.toJson(),
-      };
+    'at': at.millisecondsSinceEpoch,
+    'kind': kind.name,
+    'subId': subId,
+    'name': name,
+    'amount': amount,
+    if (before != null) 'before': before!.toJson(),
+  };
 
   static DetectEvent? fromJson(Object? o) {
     if (o is! Map) return null;
-    final at = o['at'], kind = o['kind'], subId = o['subId'], name = o['name'], amount = o['amount'];
-    if (at is! int || kind is! String || subId is! String || name is! String || amount is! num) return null;
+    final at = o['at'],
+        kind = o['kind'],
+        subId = o['subId'],
+        name = o['name'],
+        amount = o['amount'];
+    if (at is! int ||
+        kind is! String ||
+        subId is! String ||
+        name is! String ||
+        amount is! num) {
+      return null;
+    }
     final k = DecisionKind.values.where((x) => x.name == kind).firstOrNull;
     if (k == null) return null;
     final b = o['before'];
@@ -290,7 +344,9 @@ class DetectEvent {
       subId: subId,
       name: name,
       amount: amount.toDouble(),
-      before: b is Map ? Subscription.fromJson(Map<String, Object?>.from(b)) : null,
+      before: b is Map
+          ? Subscription.fromJson(Map<String, Object?>.from(b))
+          : null,
     );
   }
 }

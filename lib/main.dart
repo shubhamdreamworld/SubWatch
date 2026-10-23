@@ -10,6 +10,7 @@ import 'screens/shell.dart';
 import 'services/auto_detect.dart';
 import 'services/reminders.dart';
 import 'services/widget_sync.dart';
+import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,7 +82,9 @@ class AutoDetectSync {
     try {
       final raw = await Device.instance.takeDetected();
       if (!store.autoDetect || raw.isEmpty) return;
-      await store.applyDetected([for (final m in raw) ?SeenNotification.fromMap(m)]);
+      await store.applyDetected([
+        for (final m in raw) ?SeenNotification.fromMap(m),
+      ]);
     } finally {
       _running = false;
     }
@@ -97,17 +100,13 @@ class SubWatchApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF3949AB);
     return ValueListenableBuilder<String>(
       valueListenable: Lang.current,
       builder: (context, lang, _) => MaterialApp(
         title: 'SubWatch',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed), useMaterial3: true),
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
-          useMaterial3: true,
-        ),
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
         home: Shell(store: store),
       ),
     );

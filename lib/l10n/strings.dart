@@ -9,7 +9,11 @@ library;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const Map<String, String> kLanguages = {'en': 'English', 'hi': 'हिन्दी', 'pa': 'ਪੰਜਾਬੀ'};
+const Map<String, String> kLanguages = {
+  'en': 'English',
+  'hi': 'हिन्दी',
+  'pa': 'ਪੰਜਾਬੀ',
+};
 
 class Lang {
   static const String _key = 'subwatch.lang.v1';
@@ -26,7 +30,8 @@ class Lang {
         return;
       }
     } catch (_) {}
-    final phone = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final phone =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     current.value = kLanguages.containsKey(phone) ? phone : 'en';
   }
 
@@ -39,7 +44,8 @@ class Lang {
 }
 
 /// The word for [key] in the current language.
-String t(String key) => kStrings[Lang.current.value]?[key] ?? kStrings['en']![key] ?? key;
+String t(String key) =>
+    kStrings[Lang.current.value]?[key] ?? kStrings['en']![key] ?? key;
 
 /// [t] with `{slot}`s filled in.
 String tp(String key, Map<String, String> args) {
@@ -67,9 +73,11 @@ const Map<String, Map<String, String>> kStrings = {
     'not_now': 'Not now',
     'agree_continue': 'Agree and continue',
     'scan_tooltip': 'Read a payment screenshot',
-    'scan_nothing': 'No service, price or date found in that picture. Add it by hand instead.',
+    'scan_nothing':
+        'No service, price or date found in that picture. Add it by hand instead.',
     'empty_title': 'No subscriptions yet',
-    'empty_body': 'Add Netflix, Prime Video, JioHotstar or any other plan you pay for, read it from a payment screenshot, or turn on automatic detection in Settings. SubWatch shows what you spend and reminds you before each renewal.',
+    'empty_body':
+        'SubWatch can find them for you from payment notifications, or you can add them yourself. Nothing leaves your phone.',
     'your_subscriptions': 'Your subscriptions',
     'you_spend': 'You spend',
     'per_month': '{amount} a month',
@@ -115,9 +123,11 @@ const Map<String, Map<String, String>> kStrings = {
     'remind_n': '{n} days before',
     'notes_optional': 'Notes (optional)',
     'active': 'Active',
-    'active_body': 'Turn off when paused or cancelled; it stops counting in your totals.',
+    'active_body':
+        'Turn off when paused or cancelled; it stops counting in your totals.',
     'delete_title': 'Delete {name}?',
-    'delete_body': "It is removed from SubWatch only. Cancel the plan itself in the service's own app.",
+    'delete_body':
+        "It is removed from SubWatch only. Cancel the plan itself in the service's own app.",
     'cycle_weekly': 'Weekly',
     'cycle_monthly': 'Monthly',
     'cycle_quarterly': 'Every 3 months',
@@ -128,29 +138,45 @@ const Map<String, Map<String, String>> kStrings = {
     'per_quarterly': '3 months',
     'per_half_yearly': '6 months',
     'per_yearly': 'year',
-    'month_1': 'Jan', 'month_2': 'Feb', 'month_3': 'Mar', 'month_4': 'Apr', 'month_5': 'May', 'month_6': 'Jun',
-    'month_7': 'Jul', 'month_8': 'Aug', 'month_9': 'Sep', 'month_10': 'Oct', 'month_11': 'Nov', 'month_12': 'Dec',
+    'month_1': 'Jan',
+    'month_2': 'Feb',
+    'month_3': 'Mar',
+    'month_4': 'Apr',
+    'month_5': 'May',
+    'month_6': 'Jun',
+    'month_7': 'Jul',
+    'month_8': 'Aug',
+    'month_9': 'Sep',
+    'month_10': 'Oct',
+    'month_11': 'Nov',
+    'month_12': 'Dec',
     'insights_empty': 'Add a subscription to see where your money goes.',
     'ins_by_service': 'Each month, by service',
     'ins_next_months': 'Charges in the next 12 months',
-    'ins_next_months_body': 'What will actually be taken each month, renewals at full price.',
+    'ins_next_months_body':
+        'What will actually be taken each month, renewals at full price.',
     'ins_save_title': 'Pay yearly and save',
     'ins_save_line': '{name}: save {amount} a year',
-    'ins_save_how': '{plan} costs {yearly} a year, against {monthly} paying monthly.',
+    'ins_save_how':
+        '{plan} costs {yearly} a year, against {monthly} paying monthly.',
     'find_title': 'Find in my apps',
     'find_hint': 'A film or a show',
     'find_in_your_apps': 'Search in the apps you pay for',
     'find_in': 'Search in {name}',
-    'find_none': 'Add a streaming subscription (Netflix, Prime Video, JioHotstar, YouTube) to search inside it from here.',
+    'find_none':
+        'Add a streaming subscription (Netflix, Prime Video, JioHotstar, YouTube) to search inside it from here.',
     'find_web': 'Not in your apps? Search the web',
     'find_web_body': 'See which service has it in India.',
-    'find_cannot_open': 'Could not open that. Is a browser or the app installed?',
+    'find_cannot_open':
+        'Could not open that. Is a browser or the app installed?',
     'set_language': 'Language',
     'set_auto': 'Automatic detection',
     'set_auto_switch': 'Detect subscriptions from payment notifications',
-    'set_auto_body': 'Adds and renews subscriptions by itself when Google Pay, BHIM, your bank, Play Store or a streaming app notifies a payment.',
+    'set_auto_body':
+        'Adds and renews subscriptions by itself when Google Pay, BHIM, your bank, Play Store or a streaming app notifies a payment.',
     'auto_disclose_title': 'Read payment notifications?',
-    'auto_disclose_body': "SubWatch will read the notifications your phone shows, to find subscription payments (for example \"AutoPay of ₹499 to Netflix\").\n\n• Only notifications with an amount AND a known service or a word like AutoPay, mandate or renew are kept; payments to shops and people are ignored.\n• Nothing leaves your phone. No account, no server.\n• You can turn it off here at any time, or in Android's Notification access settings.\n\nNext, Android asks you to allow Notification access for SubWatch.",
+    'auto_disclose_body':
+        "SubWatch will read the notifications your phone shows, to find subscription payments (for example \"AutoPay of ₹499 to Netflix\").\n\n• Only notifications with an amount AND a known service or a word like AutoPay, mandate or renew are kept; payments to shops and people are ignored.\n• Nothing leaves your phone. No account, no server.\n• You can turn it off here at any time, or in Android's Notification access settings.\n\nNext, Android asks you to allow Notification access for SubWatch.",
     'auto_access_on': 'Notification access is on',
     'auto_access_off': 'Notification access is off: allow it for SubWatch',
     'auto_open_settings': 'Open settings',
@@ -160,28 +186,57 @@ const Map<String, Map<String, String>> kStrings = {
     'auto_android_only': 'Automatic detection works on Android phones.',
     'set_backup': 'Backup',
     'backup_export': 'Save a backup',
-    'backup_export_body': 'A file with all your subscriptions, to keep in Google Drive, WhatsApp or anywhere.',
+    'backup_export_body':
+        'A file with all your subscriptions, to keep in Google Drive, WhatsApp or anywhere.',
     'backup_share_text': 'SubWatch backup',
     'backup_failed': 'The backup could not be made.',
     'backup_restore': 'Restore from a backup',
-    'backup_restore_body': 'Replaces the list on this phone with the one in the file.',
+    'backup_restore_body':
+        'Replaces the list on this phone with the one in the file.',
     'restore_title': 'Restore this backup?',
-    'restore_body': 'Your {now} subscriptions on this phone will be replaced by the {backup} in the backup.',
+    'restore_body':
+        'Your {now} subscriptions on this phone will be replaced by the {backup} in the backup.',
     'restore_do': 'Restore',
     'restore_done': '{n} subscriptions restored.',
     'restore_not_backup': 'That file is not a SubWatch backup.',
-    'restore_newer': 'That backup is from a newer SubWatch. Update the app first.',
+    'restore_newer':
+        'That backup is from a newer SubWatch. Update the app first.',
     'set_privacy': 'Privacy',
-    'privacy_body': 'Everything stays on this phone: no account, no server, no ads. Screenshots are read on the phone and payment notifications are read only if you turn detection on.',
+    'privacy_body':
+        'Everything stays on this phone: no account, no server, no ads. Screenshots are read on the phone and payment notifications are read only if you turn detection on.',
     'rem_channel': 'Renewal reminders',
     'rem_channel_body': 'Before a subscription renews',
     'rem_title': '{name} renews {when}',
-    'rem_body': '{amount} on {date}. Cancel in the {name} app if you no longer need it.',
+    'rem_body':
+        '{amount} on {date}. Cancel in the {name} app if you no longer need it.',
     'rem_trial_title': 'Free trial of {name} ends {when}',
     'rem_trial_body': '{amount} will be charged on {date} unless you cancel.',
     'widget_label': 'This month',
     'widget_none': 'Add your subscriptions',
     'widget_next': 'Next: {name} {when} · {amount}',
+    'view_month': 'Month',
+    'view_year': 'Year',
+    'unit_month': 'a month',
+    'unit_year': 'a year',
+    'per_month_active': '{amount} a month · {n} active',
+    'coming_up': 'Coming up',
+    'coming_none': 'Nothing renews in the next 30 days.',
+    'calendar_title': 'Renewal calendar',
+    'cal_none': 'Nothing renews on this day.',
+    'cal_month_total': '{amount} due this month',
+    'empty_auto_button': 'Find them automatically',
+    'empty_manual': 'Add one yourself',
+    'auto_waiting':
+        'Automatic detection is on. Subscriptions appear here as their payments come in.',
+    'ins_where': 'Where it goes',
+    'ins_month_pick': '{month} · {amount} · renewals: {n}',
+    'wd_1': 'M',
+    'wd_2': 'T',
+    'wd_3': 'W',
+    'wd_4': 'T',
+    'wd_5': 'F',
+    'wd_6': 'S',
+    'wd_7': 'S',
   },
   'hi': {
     'app_name': 'SubWatch',
@@ -201,9 +256,11 @@ const Map<String, Map<String, String>> kStrings = {
     'not_now': 'अभी नहीं',
     'agree_continue': 'सहमत, आगे बढ़ें',
     'scan_tooltip': 'पेमेंट का स्क्रीनशॉट पढ़ें',
-    'scan_nothing': 'इस तस्वीर में कोई सेवा, कीमत या तारीख नहीं मिली। इसे हाथ से जोड़ें।',
+    'scan_nothing':
+        'इस तस्वीर में कोई सेवा, कीमत या तारीख नहीं मिली। इसे हाथ से जोड़ें।',
     'empty_title': 'अभी कोई सब्सक्रिप्शन नहीं',
-    'empty_body': 'Netflix, Prime Video, JioHotstar या कोई भी प्लान जोड़ें, पेमेंट के स्क्रीनशॉट से पढ़ें, या सेटिंग में अपने-आप पहचान चालू करें। SubWatch आपका खर्च दिखाता है और हर रिन्यूअल से पहले याद दिलाता है।',
+    'empty_body':
+        'SubWatch पेमेंट नोटिफ़िकेशन से इन्हें आपके लिए ढूँढ सकता है, या आप खुद जोड़ सकते हैं। कुछ भी आपके फ़ोन से बाहर नहीं जाता।',
     'your_subscriptions': 'आपके सब्सक्रिप्शन',
     'you_spend': 'आपका खर्च',
     'per_month': '{amount} हर महीने',
@@ -249,9 +306,11 @@ const Map<String, Map<String, String>> kStrings = {
     'remind_n': '{n} दिन पहले',
     'notes_optional': 'नोट (वैकल्पिक)',
     'active': 'चालू',
-    'active_body': 'रुकने या रद्द होने पर बंद करें; फिर यह कुल खर्च में नहीं गिना जाएगा।',
+    'active_body':
+        'रुकने या रद्द होने पर बंद करें; फिर यह कुल खर्च में नहीं गिना जाएगा।',
     'delete_title': '{name} हटाएँ?',
-    'delete_body': 'यह सिर्फ़ SubWatch से हटेगा। प्लान खुद उस सेवा के ऐप में रद्द करें।',
+    'delete_body':
+        'यह सिर्फ़ SubWatch से हटेगा। प्लान खुद उस सेवा के ऐप में रद्द करें।',
     'cycle_weekly': 'हर हफ़्ते',
     'cycle_monthly': 'हर महीने',
     'cycle_quarterly': 'हर 3 महीने',
@@ -262,12 +321,24 @@ const Map<String, Map<String, String>> kStrings = {
     'per_quarterly': '3 महीने',
     'per_half_yearly': '6 महीने',
     'per_yearly': 'साल',
-    'month_1': 'जन', 'month_2': 'फ़र', 'month_3': 'मार्च', 'month_4': 'अप्रै', 'month_5': 'मई', 'month_6': 'जून',
-    'month_7': 'जुला', 'month_8': 'अग', 'month_9': 'सित', 'month_10': 'अक्टू', 'month_11': 'नव', 'month_12': 'दिस',
-    'insights_empty': 'पैसा कहाँ जाता है, यह देखने के लिए कोई सब्सक्रिप्शन जोड़ें।',
+    'month_1': 'जन',
+    'month_2': 'फ़र',
+    'month_3': 'मार्च',
+    'month_4': 'अप्रै',
+    'month_5': 'मई',
+    'month_6': 'जून',
+    'month_7': 'जुला',
+    'month_8': 'अग',
+    'month_9': 'सित',
+    'month_10': 'अक्टू',
+    'month_11': 'नव',
+    'month_12': 'दिस',
+    'insights_empty':
+        'पैसा कहाँ जाता है, यह देखने के लिए कोई सब्सक्रिप्शन जोड़ें।',
     'ins_by_service': 'हर महीने, सेवा के हिसाब से',
     'ins_next_months': 'अगले 12 महीनों के चार्ज',
-    'ins_next_months_body': 'हर महीने असल में कितना कटेगा, पूरे रिन्यूअल दाम पर।',
+    'ins_next_months_body':
+        'हर महीने असल में कितना कटेगा, पूरे रिन्यूअल दाम पर।',
     'ins_save_title': 'सालाना भुगतान करें, बचत करें',
     'ins_save_line': '{name}: साल में {amount} बचाएँ',
     'ins_save_how': '{plan} साल का {yearly} है, जबकि महीने वाले से {monthly}।',
@@ -275,16 +346,19 @@ const Map<String, Map<String, String>> kStrings = {
     'find_hint': 'कोई फ़िल्म या शो',
     'find_in_your_apps': 'जिन ऐप्स का भुगतान करते हैं, उनमें खोजें',
     'find_in': '{name} में खोजें',
-    'find_none': 'यहाँ से खोजने के लिए कोई स्ट्रीमिंग सब्सक्रिप्शन (Netflix, Prime Video, JioHotstar, YouTube) जोड़ें।',
+    'find_none':
+        'यहाँ से खोजने के लिए कोई स्ट्रीमिंग सब्सक्रिप्शन (Netflix, Prime Video, JioHotstar, YouTube) जोड़ें।',
     'find_web': 'आपके ऐप्स में नहीं? वेब पर खोजें',
     'find_web_body': 'देखें भारत में यह किस सेवा पर है।',
     'find_cannot_open': 'खुल नहीं सका। क्या ब्राउज़र या ऐप इंस्टॉल है?',
     'set_language': 'भाषा',
     'set_auto': 'अपने-आप पहचान',
     'set_auto_switch': 'पेमेंट नोटिफ़िकेशन से सब्सक्रिप्शन पहचानें',
-    'set_auto_body': 'जब Google Pay, BHIM, बैंक, Play Store या कोई स्ट्रीमिंग ऐप भुगतान की सूचना देता है, तो सब्सक्रिप्शन अपने-आप जुड़ते और रिन्यू होते हैं।',
+    'set_auto_body':
+        'जब Google Pay, BHIM, बैंक, Play Store या कोई स्ट्रीमिंग ऐप भुगतान की सूचना देता है, तो सब्सक्रिप्शन अपने-आप जुड़ते और रिन्यू होते हैं।',
     'auto_disclose_title': 'पेमेंट नोटिफ़िकेशन पढ़ें?',
-    'auto_disclose_body': 'SubWatch आपके फ़ोन पर आने वाले नोटिफ़िकेशन पढ़ेगा, ताकि सब्सक्रिप्शन के भुगतान मिल सकें (जैसे "Netflix को ₹499 का AutoPay")।\n\n• सिर्फ़ वही नोटिफ़िकेशन रखे जाते हैं जिनमें रकम हो और कोई जानी-पहचानी सेवा या AutoPay, mandate, renew जैसा शब्द हो; दुकानों और लोगों को किए भुगतान छोड़ दिए जाते हैं।\n• कुछ भी आपके फ़ोन से बाहर नहीं जाता। न खाता, न सर्वर।\n• आप इसे यहाँ या Android की नोटिफ़िकेशन एक्सेस सेटिंग में कभी भी बंद कर सकते हैं।\n\nअब Android, SubWatch के लिए नोटिफ़िकेशन एक्सेस की अनुमति माँगेगा।',
+    'auto_disclose_body':
+        'SubWatch आपके फ़ोन पर आने वाले नोटिफ़िकेशन पढ़ेगा, ताकि सब्सक्रिप्शन के भुगतान मिल सकें (जैसे "Netflix को ₹499 का AutoPay")।\n\n• सिर्फ़ वही नोटिफ़िकेशन रखे जाते हैं जिनमें रकम हो और कोई जानी-पहचानी सेवा या AutoPay, mandate, renew जैसा शब्द हो; दुकानों और लोगों को किए भुगतान छोड़ दिए जाते हैं।\n• कुछ भी आपके फ़ोन से बाहर नहीं जाता। न खाता, न सर्वर।\n• आप इसे यहाँ या Android की नोटिफ़िकेशन एक्सेस सेटिंग में कभी भी बंद कर सकते हैं।\n\nअब Android, SubWatch के लिए नोटिफ़िकेशन एक्सेस की अनुमति माँगेगा।',
     'auto_access_on': 'नोटिफ़िकेशन एक्सेस चालू है',
     'auto_access_off': 'नोटिफ़िकेशन एक्सेस बंद है: SubWatch को अनुमति दें',
     'auto_open_settings': 'सेटिंग खोलें',
@@ -294,19 +368,22 @@ const Map<String, Map<String, String>> kStrings = {
     'auto_android_only': 'अपने-आप पहचान Android फ़ोन पर काम करती है।',
     'set_backup': 'बैकअप',
     'backup_export': 'बैकअप सेव करें',
-    'backup_export_body': 'सभी सब्सक्रिप्शन की एक फ़ाइल, Google Drive, WhatsApp या कहीं भी रखने के लिए।',
+    'backup_export_body':
+        'सभी सब्सक्रिप्शन की एक फ़ाइल, Google Drive, WhatsApp या कहीं भी रखने के लिए।',
     'backup_share_text': 'SubWatch बैकअप',
     'backup_failed': 'बैकअप नहीं बन सका।',
     'backup_restore': 'बैकअप से वापस लाएँ',
     'backup_restore_body': 'इस फ़ोन की सूची को फ़ाइल वाली सूची से बदल देता है।',
     'restore_title': 'यह बैकअप वापस लाएँ?',
-    'restore_body': 'इस फ़ोन के आपके {now} सब्सक्रिप्शन, बैकअप के {backup} से बदल दिए जाएँगे।',
+    'restore_body':
+        'इस फ़ोन के आपके {now} सब्सक्रिप्शन, बैकअप के {backup} से बदल दिए जाएँगे।',
     'restore_do': 'वापस लाएँ',
     'restore_done': '{n} सब्सक्रिप्शन वापस आए।',
     'restore_not_backup': 'यह फ़ाइल SubWatch का बैकअप नहीं है।',
     'restore_newer': 'यह बैकअप नए SubWatch का है। पहले ऐप अपडेट करें।',
     'set_privacy': 'निजता',
-    'privacy_body': 'सब कुछ इसी फ़ोन पर रहता है: न खाता, न सर्वर, न विज्ञापन। स्क्रीनशॉट फ़ोन पर ही पढ़े जाते हैं, और पेमेंट नोटिफ़िकेशन तभी पढ़े जाते हैं जब आप पहचान चालू करें।',
+    'privacy_body':
+        'सब कुछ इसी फ़ोन पर रहता है: न खाता, न सर्वर, न विज्ञापन। स्क्रीनशॉट फ़ोन पर ही पढ़े जाते हैं, और पेमेंट नोटिफ़िकेशन तभी पढ़े जाते हैं जब आप पहचान चालू करें।',
     'rem_channel': 'रिन्यूअल रिमाइंडर',
     'rem_channel_body': 'सब्सक्रिप्शन रिन्यू होने से पहले',
     'rem_title': '{name} का रिन्यूअल {when}',
@@ -316,6 +393,29 @@ const Map<String, Map<String, String>> kStrings = {
     'widget_label': 'इस महीने',
     'widget_none': 'अपने सब्सक्रिप्शन जोड़ें',
     'widget_next': 'अगला: {name} {when} · {amount}',
+    'view_month': 'महीना',
+    'view_year': 'साल',
+    'unit_month': 'हर महीने',
+    'unit_year': 'हर साल',
+    'per_month_active': '{amount} हर महीने · {n} चालू',
+    'coming_up': 'आने वाले',
+    'coming_none': 'अगले 30 दिनों में कुछ भी रिन्यू नहीं होगा।',
+    'calendar_title': 'रिन्यूअल कैलेंडर',
+    'cal_none': 'इस दिन कुछ भी रिन्यू नहीं होगा।',
+    'cal_month_total': 'इस महीने {amount} देने हैं',
+    'empty_auto_button': 'अपने-आप ढूँढें',
+    'empty_manual': 'खुद जोड़ें',
+    'auto_waiting':
+        'अपने-आप पहचान चालू है। भुगतान आते ही सब्सक्रिप्शन यहाँ दिखेंगे।',
+    'ins_where': 'पैसा कहाँ जाता है',
+    'ins_month_pick': '{month} · {amount} · रिन्यूअल: {n}',
+    'wd_1': 'सो',
+    'wd_2': 'मं',
+    'wd_3': 'बु',
+    'wd_4': 'गु',
+    'wd_5': 'शु',
+    'wd_6': 'श',
+    'wd_7': 'र',
   },
   'pa': {
     'app_name': 'SubWatch',
@@ -335,9 +435,11 @@ const Map<String, Map<String, String>> kStrings = {
     'not_now': 'ਹੁਣੇ ਨਹੀਂ',
     'agree_continue': 'ਸਹਿਮਤ, ਅੱਗੇ ਵਧੋ',
     'scan_tooltip': 'ਭੁਗਤਾਨ ਦਾ ਸਕ੍ਰੀਨਸ਼ਾਟ ਪੜ੍ਹੋ',
-    'scan_nothing': 'ਇਸ ਤਸਵੀਰ ਵਿੱਚ ਕੋਈ ਸੇਵਾ, ਕੀਮਤ ਜਾਂ ਤਾਰੀਖ਼ ਨਹੀਂ ਮਿਲੀ। ਇਸਨੂੰ ਹੱਥ ਨਾਲ ਜੋੜੋ।',
+    'scan_nothing':
+        'ਇਸ ਤਸਵੀਰ ਵਿੱਚ ਕੋਈ ਸੇਵਾ, ਕੀਮਤ ਜਾਂ ਤਾਰੀਖ਼ ਨਹੀਂ ਮਿਲੀ। ਇਸਨੂੰ ਹੱਥ ਨਾਲ ਜੋੜੋ।',
     'empty_title': 'ਹਾਲੇ ਕੋਈ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਨਹੀਂ',
-    'empty_body': 'Netflix, Prime Video, JioHotstar ਜਾਂ ਕੋਈ ਵੀ ਪਲਾਨ ਜੋੜੋ, ਭੁਗਤਾਨ ਦੇ ਸਕ੍ਰੀਨਸ਼ਾਟ ਤੋਂ ਪੜ੍ਹੋ, ਜਾਂ ਸੈਟਿੰਗ ਵਿੱਚ ਆਪਣੇ-ਆਪ ਪਛਾਣ ਚਾਲੂ ਕਰੋ। SubWatch ਤੁਹਾਡਾ ਖ਼ਰਚ ਦਿਖਾਉਂਦਾ ਹੈ ਅਤੇ ਹਰ ਰਿਨਿਊਅਲ ਤੋਂ ਪਹਿਲਾਂ ਯਾਦ ਕਰਾਉਂਦਾ ਹੈ।',
+    'empty_body':
+        'SubWatch ਭੁਗਤਾਨ ਨੋਟੀਫਿਕੇਸ਼ਨਾਂ ਤੋਂ ਇਹ ਤੁਹਾਡੇ ਲਈ ਲੱਭ ਸਕਦਾ ਹੈ, ਜਾਂ ਤੁਸੀਂ ਖ਼ੁਦ ਜੋੜ ਸਕਦੇ ਹੋ। ਕੁਝ ਵੀ ਤੁਹਾਡੇ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ।',
     'your_subscriptions': 'ਤੁਹਾਡੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨ',
     'you_spend': 'ਤੁਹਾਡਾ ਖ਼ਰਚ',
     'per_month': '{amount} ਹਰ ਮਹੀਨੇ',
@@ -383,9 +485,11 @@ const Map<String, Map<String, String>> kStrings = {
     'remind_n': '{n} ਦਿਨ ਪਹਿਲਾਂ',
     'notes_optional': 'ਨੋਟ (ਵਿਕਲਪਿਕ)',
     'active': 'ਚਾਲੂ',
-    'active_body': 'ਰੁਕਣ ਜਾਂ ਰੱਦ ਹੋਣ ਤੇ ਬੰਦ ਕਰੋ; ਫਿਰ ਇਹ ਕੁੱਲ ਖ਼ਰਚ ਵਿੱਚ ਨਹੀਂ ਗਿਣਿਆ ਜਾਵੇਗਾ।',
+    'active_body':
+        'ਰੁਕਣ ਜਾਂ ਰੱਦ ਹੋਣ ਤੇ ਬੰਦ ਕਰੋ; ਫਿਰ ਇਹ ਕੁੱਲ ਖ਼ਰਚ ਵਿੱਚ ਨਹੀਂ ਗਿਣਿਆ ਜਾਵੇਗਾ।',
     'delete_title': '{name} ਹਟਾਉਣਾ ਹੈ?',
-    'delete_body': 'ਇਹ ਸਿਰਫ਼ SubWatch ਤੋਂ ਹਟੇਗਾ। ਪਲਾਨ ਖ਼ੁਦ ਉਸ ਸੇਵਾ ਦੀ ਐਪ ਵਿੱਚ ਰੱਦ ਕਰੋ।',
+    'delete_body':
+        'ਇਹ ਸਿਰਫ਼ SubWatch ਤੋਂ ਹਟੇਗਾ। ਪਲਾਨ ਖ਼ੁਦ ਉਸ ਸੇਵਾ ਦੀ ਐਪ ਵਿੱਚ ਰੱਦ ਕਰੋ।',
     'cycle_weekly': 'ਹਰ ਹਫ਼ਤੇ',
     'cycle_monthly': 'ਹਰ ਮਹੀਨੇ',
     'cycle_quarterly': 'ਹਰ 3 ਮਹੀਨੇ',
@@ -396,12 +500,23 @@ const Map<String, Map<String, String>> kStrings = {
     'per_quarterly': '3 ਮਹੀਨੇ',
     'per_half_yearly': '6 ਮਹੀਨੇ',
     'per_yearly': 'ਸਾਲ',
-    'month_1': 'ਜਨ', 'month_2': 'ਫ਼ਰ', 'month_3': 'ਮਾਰਚ', 'month_4': 'ਅਪ੍ਰੈ', 'month_5': 'ਮਈ', 'month_6': 'ਜੂਨ',
-    'month_7': 'ਜੁਲਾ', 'month_8': 'ਅਗ', 'month_9': 'ਸਤੰ', 'month_10': 'ਅਕਤੂ', 'month_11': 'ਨਵੰ', 'month_12': 'ਦਸੰ',
+    'month_1': 'ਜਨ',
+    'month_2': 'ਫ਼ਰ',
+    'month_3': 'ਮਾਰਚ',
+    'month_4': 'ਅਪ੍ਰੈ',
+    'month_5': 'ਮਈ',
+    'month_6': 'ਜੂਨ',
+    'month_7': 'ਜੁਲਾ',
+    'month_8': 'ਅਗ',
+    'month_9': 'ਸਤੰ',
+    'month_10': 'ਅਕਤੂ',
+    'month_11': 'ਨਵੰ',
+    'month_12': 'ਦਸੰ',
     'insights_empty': 'ਪੈਸਾ ਕਿੱਥੇ ਜਾਂਦਾ ਹੈ, ਇਹ ਦੇਖਣ ਲਈ ਕੋਈ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਜੋੜੋ।',
     'ins_by_service': 'ਹਰ ਮਹੀਨੇ, ਸੇਵਾ ਮੁਤਾਬਕ',
     'ins_next_months': 'ਅਗਲੇ 12 ਮਹੀਨਿਆਂ ਦੇ ਚਾਰਜ',
-    'ins_next_months_body': 'ਹਰ ਮਹੀਨੇ ਅਸਲ ਵਿੱਚ ਕਿੰਨਾ ਕੱਟੇਗਾ, ਪੂਰੀ ਰਿਨਿਊਅਲ ਕੀਮਤ ਤੇ।',
+    'ins_next_months_body':
+        'ਹਰ ਮਹੀਨੇ ਅਸਲ ਵਿੱਚ ਕਿੰਨਾ ਕੱਟੇਗਾ, ਪੂਰੀ ਰਿਨਿਊਅਲ ਕੀਮਤ ਤੇ।',
     'ins_save_title': 'ਸਾਲਾਨਾ ਭੁਗਤਾਨ ਕਰੋ, ਬਚਤ ਕਰੋ',
     'ins_save_line': '{name}: ਸਾਲ ਵਿੱਚ {amount} ਬਚਾਓ',
     'ins_save_how': '{plan} ਸਾਲ ਦਾ {yearly} ਹੈ, ਜਦਕਿ ਮਹੀਨੇਵਾਰ {monthly}।',
@@ -409,16 +524,19 @@ const Map<String, Map<String, String>> kStrings = {
     'find_hint': 'ਕੋਈ ਫ਼ਿਲਮ ਜਾਂ ਸ਼ੋਅ',
     'find_in_your_apps': 'ਜਿਨ੍ਹਾਂ ਐਪਾਂ ਦਾ ਭੁਗਤਾਨ ਕਰਦੇ ਹੋ, ਉਨ੍ਹਾਂ ਵਿੱਚ ਲੱਭੋ',
     'find_in': '{name} ਵਿੱਚ ਲੱਭੋ',
-    'find_none': 'ਇੱਥੋਂ ਲੱਭਣ ਲਈ ਕੋਈ ਸਟ੍ਰੀਮਿੰਗ ਸਬਸਕ੍ਰਿਪਸ਼ਨ (Netflix, Prime Video, JioHotstar, YouTube) ਜੋੜੋ।',
+    'find_none':
+        'ਇੱਥੋਂ ਲੱਭਣ ਲਈ ਕੋਈ ਸਟ੍ਰੀਮਿੰਗ ਸਬਸਕ੍ਰਿਪਸ਼ਨ (Netflix, Prime Video, JioHotstar, YouTube) ਜੋੜੋ।',
     'find_web': 'ਤੁਹਾਡੀਆਂ ਐਪਾਂ ਵਿੱਚ ਨਹੀਂ? ਵੈੱਬ ਤੇ ਲੱਭੋ',
     'find_web_body': 'ਦੇਖੋ ਭਾਰਤ ਵਿੱਚ ਇਹ ਕਿਸ ਸੇਵਾ ਤੇ ਹੈ।',
     'find_cannot_open': 'ਖੁੱਲ੍ਹ ਨਹੀਂ ਸਕਿਆ। ਕੀ ਬ੍ਰਾਊਜ਼ਰ ਜਾਂ ਐਪ ਇੰਸਟਾਲ ਹੈ?',
     'set_language': 'ਭਾਸ਼ਾ',
     'set_auto': 'ਆਪਣੇ-ਆਪ ਪਛਾਣ',
     'set_auto_switch': 'ਭੁਗਤਾਨ ਨੋਟੀਫਿਕੇਸ਼ਨਾਂ ਤੋਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਪਛਾਣੋ',
-    'set_auto_body': 'ਜਦੋਂ Google Pay, BHIM, ਬੈਂਕ, Play Store ਜਾਂ ਕੋਈ ਸਟ੍ਰੀਮਿੰਗ ਐਪ ਭੁਗਤਾਨ ਦੀ ਸੂਚਨਾ ਦਿੰਦੀ ਹੈ, ਤਾਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਆਪਣੇ-ਆਪ ਜੁੜਦੇ ਅਤੇ ਰਿਨਿਊ ਹੁੰਦੇ ਹਨ।',
+    'set_auto_body':
+        'ਜਦੋਂ Google Pay, BHIM, ਬੈਂਕ, Play Store ਜਾਂ ਕੋਈ ਸਟ੍ਰੀਮਿੰਗ ਐਪ ਭੁਗਤਾਨ ਦੀ ਸੂਚਨਾ ਦਿੰਦੀ ਹੈ, ਤਾਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਆਪਣੇ-ਆਪ ਜੁੜਦੇ ਅਤੇ ਰਿਨਿਊ ਹੁੰਦੇ ਹਨ।',
     'auto_disclose_title': 'ਭੁਗਤਾਨ ਨੋਟੀਫਿਕੇਸ਼ਨ ਪੜ੍ਹਨੇ ਹਨ?',
-    'auto_disclose_body': 'SubWatch ਤੁਹਾਡੇ ਫ਼ੋਨ ਤੇ ਆਉਂਦੇ ਨੋਟੀਫਿਕੇਸ਼ਨ ਪੜ੍ਹੇਗਾ, ਤਾਂ ਜੋ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਦੇ ਭੁਗਤਾਨ ਮਿਲ ਸਕਣ (ਜਿਵੇਂ "Netflix ਨੂੰ ₹499 ਦਾ AutoPay")।\n\n• ਸਿਰਫ਼ ਉਹੀ ਨੋਟੀਫਿਕੇਸ਼ਨ ਰੱਖੇ ਜਾਂਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਰਕਮ ਹੋਵੇ ਅਤੇ ਕੋਈ ਜਾਣੀ-ਪਛਾਣੀ ਸੇਵਾ ਜਾਂ AutoPay, mandate, renew ਵਰਗਾ ਸ਼ਬਦ ਹੋਵੇ; ਦੁਕਾਨਾਂ ਅਤੇ ਲੋਕਾਂ ਨੂੰ ਕੀਤੇ ਭੁਗਤਾਨ ਛੱਡ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।\n• ਕੁਝ ਵੀ ਤੁਹਾਡੇ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ। ਨਾ ਖਾਤਾ, ਨਾ ਸਰਵਰ।\n• ਤੁਸੀਂ ਇਸਨੂੰ ਇੱਥੇ ਜਾਂ Android ਦੀ ਨੋਟੀਫਿਕੇਸ਼ਨ ਐਕਸੈਸ ਸੈਟਿੰਗ ਵਿੱਚ ਕਦੇ ਵੀ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।\n\nਹੁਣ Android, SubWatch ਲਈ ਨੋਟੀਫਿਕੇਸ਼ਨ ਐਕਸੈਸ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗੇਗਾ।',
+    'auto_disclose_body':
+        'SubWatch ਤੁਹਾਡੇ ਫ਼ੋਨ ਤੇ ਆਉਂਦੇ ਨੋਟੀਫਿਕੇਸ਼ਨ ਪੜ੍ਹੇਗਾ, ਤਾਂ ਜੋ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਦੇ ਭੁਗਤਾਨ ਮਿਲ ਸਕਣ (ਜਿਵੇਂ "Netflix ਨੂੰ ₹499 ਦਾ AutoPay")।\n\n• ਸਿਰਫ਼ ਉਹੀ ਨੋਟੀਫਿਕੇਸ਼ਨ ਰੱਖੇ ਜਾਂਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਰਕਮ ਹੋਵੇ ਅਤੇ ਕੋਈ ਜਾਣੀ-ਪਛਾਣੀ ਸੇਵਾ ਜਾਂ AutoPay, mandate, renew ਵਰਗਾ ਸ਼ਬਦ ਹੋਵੇ; ਦੁਕਾਨਾਂ ਅਤੇ ਲੋਕਾਂ ਨੂੰ ਕੀਤੇ ਭੁਗਤਾਨ ਛੱਡ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।\n• ਕੁਝ ਵੀ ਤੁਹਾਡੇ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ। ਨਾ ਖਾਤਾ, ਨਾ ਸਰਵਰ।\n• ਤੁਸੀਂ ਇਸਨੂੰ ਇੱਥੇ ਜਾਂ Android ਦੀ ਨੋਟੀਫਿਕੇਸ਼ਨ ਐਕਸੈਸ ਸੈਟਿੰਗ ਵਿੱਚ ਕਦੇ ਵੀ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।\n\nਹੁਣ Android, SubWatch ਲਈ ਨੋਟੀਫਿਕੇਸ਼ਨ ਐਕਸੈਸ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗੇਗਾ।',
     'auto_access_on': 'ਨੋਟੀਫਿਕੇਸ਼ਨ ਐਕਸੈਸ ਚਾਲੂ ਹੈ',
     'auto_access_off': 'ਨੋਟੀਫਿਕੇਸ਼ਨ ਐਕਸੈਸ ਬੰਦ ਹੈ: SubWatch ਨੂੰ ਇਜਾਜ਼ਤ ਦਿਓ',
     'auto_open_settings': 'ਸੈਟਿੰਗ ਖੋਲ੍ਹੋ',
@@ -428,19 +546,23 @@ const Map<String, Map<String, String>> kStrings = {
     'auto_android_only': 'ਆਪਣੇ-ਆਪ ਪਛਾਣ Android ਫ਼ੋਨ ਤੇ ਕੰਮ ਕਰਦੀ ਹੈ।',
     'set_backup': 'ਬੈਕਅੱਪ',
     'backup_export': 'ਬੈਕਅੱਪ ਸੇਵ ਕਰੋ',
-    'backup_export_body': 'ਸਾਰੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨਾਂ ਦੀ ਇੱਕ ਫ਼ਾਈਲ, Google Drive, WhatsApp ਜਾਂ ਕਿਤੇ ਵੀ ਰੱਖਣ ਲਈ।',
+    'backup_export_body':
+        'ਸਾਰੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨਾਂ ਦੀ ਇੱਕ ਫ਼ਾਈਲ, Google Drive, WhatsApp ਜਾਂ ਕਿਤੇ ਵੀ ਰੱਖਣ ਲਈ।',
     'backup_share_text': 'SubWatch ਬੈਕਅੱਪ',
     'backup_failed': 'ਬੈਕਅੱਪ ਨਹੀਂ ਬਣ ਸਕਿਆ।',
     'backup_restore': 'ਬੈਕਅੱਪ ਤੋਂ ਵਾਪਸ ਲਿਆਓ',
-    'backup_restore_body': 'ਇਸ ਫ਼ੋਨ ਦੀ ਸੂਚੀ ਨੂੰ ਫ਼ਾਈਲ ਵਾਲੀ ਸੂਚੀ ਨਾਲ ਬਦਲ ਦਿੰਦਾ ਹੈ।',
+    'backup_restore_body':
+        'ਇਸ ਫ਼ੋਨ ਦੀ ਸੂਚੀ ਨੂੰ ਫ਼ਾਈਲ ਵਾਲੀ ਸੂਚੀ ਨਾਲ ਬਦਲ ਦਿੰਦਾ ਹੈ।',
     'restore_title': 'ਇਹ ਬੈਕਅੱਪ ਵਾਪਸ ਲਿਆਉਣਾ ਹੈ?',
-    'restore_body': 'ਇਸ ਫ਼ੋਨ ਦੇ ਤੁਹਾਡੇ {now} ਸਬਸਕ੍ਰਿਪਸ਼ਨ, ਬੈਕਅੱਪ ਦੇ {backup} ਨਾਲ ਬਦਲ ਦਿੱਤੇ ਜਾਣਗੇ।',
+    'restore_body':
+        'ਇਸ ਫ਼ੋਨ ਦੇ ਤੁਹਾਡੇ {now} ਸਬਸਕ੍ਰਿਪਸ਼ਨ, ਬੈਕਅੱਪ ਦੇ {backup} ਨਾਲ ਬਦਲ ਦਿੱਤੇ ਜਾਣਗੇ।',
     'restore_do': 'ਵਾਪਸ ਲਿਆਓ',
     'restore_done': '{n} ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਵਾਪਸ ਆਏ।',
     'restore_not_backup': 'ਇਹ ਫ਼ਾਈਲ SubWatch ਦਾ ਬੈਕਅੱਪ ਨਹੀਂ ਹੈ।',
     'restore_newer': 'ਇਹ ਬੈਕਅੱਪ ਨਵੇਂ SubWatch ਦਾ ਹੈ। ਪਹਿਲਾਂ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।',
     'set_privacy': 'ਨਿੱਜਤਾ',
-    'privacy_body': 'ਸਭ ਕੁਝ ਇਸੇ ਫ਼ੋਨ ਤੇ ਰਹਿੰਦਾ ਹੈ: ਨਾ ਖਾਤਾ, ਨਾ ਸਰਵਰ, ਨਾ ਇਸ਼ਤਿਹਾਰ। ਸਕ੍ਰੀਨਸ਼ਾਟ ਫ਼ੋਨ ਤੇ ਹੀ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਭੁਗਤਾਨ ਨੋਟੀਫਿਕੇਸ਼ਨ ਤਾਂ ਹੀ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ ਜੇ ਤੁਸੀਂ ਪਛਾਣ ਚਾਲੂ ਕਰੋ।',
+    'privacy_body':
+        'ਸਭ ਕੁਝ ਇਸੇ ਫ਼ੋਨ ਤੇ ਰਹਿੰਦਾ ਹੈ: ਨਾ ਖਾਤਾ, ਨਾ ਸਰਵਰ, ਨਾ ਇਸ਼ਤਿਹਾਰ। ਸਕ੍ਰੀਨਸ਼ਾਟ ਫ਼ੋਨ ਤੇ ਹੀ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਭੁਗਤਾਨ ਨੋਟੀਫਿਕੇਸ਼ਨ ਤਾਂ ਹੀ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ ਜੇ ਤੁਸੀਂ ਪਛਾਣ ਚਾਲੂ ਕਰੋ।',
     'rem_channel': 'ਰਿਨਿਊਅਲ ਰਿਮਾਈਂਡਰ',
     'rem_channel_body': 'ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਰਿਨਿਊ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ',
     'rem_title': '{name} ਦਾ ਰਿਨਿਊਅਲ {when}',
@@ -450,5 +572,28 @@ const Map<String, Map<String, String>> kStrings = {
     'widget_label': 'ਇਸ ਮਹੀਨੇ',
     'widget_none': 'ਆਪਣੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਜੋੜੋ',
     'widget_next': 'ਅਗਲਾ: {name} {when} · {amount}',
+    'view_month': 'ਮਹੀਨਾ',
+    'view_year': 'ਸਾਲ',
+    'unit_month': 'ਹਰ ਮਹੀਨੇ',
+    'unit_year': 'ਹਰ ਸਾਲ',
+    'per_month_active': '{amount} ਹਰ ਮਹੀਨੇ · {n} ਚਾਲੂ',
+    'coming_up': 'ਆਉਣ ਵਾਲੇ',
+    'coming_none': 'ਅਗਲੇ 30 ਦਿਨਾਂ ਵਿੱਚ ਕੁਝ ਵੀ ਰਿਨਿਊ ਨਹੀਂ ਹੋਵੇਗਾ।',
+    'calendar_title': 'ਰਿਨਿਊਅਲ ਕੈਲੰਡਰ',
+    'cal_none': 'ਇਸ ਦਿਨ ਕੁਝ ਵੀ ਰਿਨਿਊ ਨਹੀਂ ਹੋਵੇਗਾ।',
+    'cal_month_total': 'ਇਸ ਮਹੀਨੇ {amount} ਦੇਣੇ ਹਨ',
+    'empty_auto_button': 'ਆਪਣੇ-ਆਪ ਲੱਭੋ',
+    'empty_manual': 'ਖ਼ੁਦ ਜੋੜੋ',
+    'auto_waiting':
+        'ਆਪਣੇ-ਆਪ ਪਛਾਣ ਚਾਲੂ ਹੈ। ਭੁਗਤਾਨ ਆਉਂਦੇ ਹੀ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਇੱਥੇ ਦਿਸਣਗੇ।',
+    'ins_where': 'ਪੈਸਾ ਕਿੱਥੇ ਜਾਂਦਾ ਹੈ',
+    'ins_month_pick': '{month} · {amount} · ਰਿਨਿਊਅਲ: {n}',
+    'wd_1': 'ਸੋ',
+    'wd_2': 'ਮੰ',
+    'wd_3': 'ਬੁ',
+    'wd_4': 'ਵੀ',
+    'wd_5': 'ਸ਼ੁ',
+    'wd_6': 'ਸ਼',
+    'wd_7': 'ਐ',
   },
 };

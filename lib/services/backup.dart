@@ -10,14 +10,17 @@ import '../models/subscription.dart';
 const String kBackupApp = 'SubWatch';
 const int kBackupVersion = 1;
 
-String encodeBackup(List<Subscription> subs, {required DateTime at, Set<String> dismissed = const {}}) =>
-    const JsonEncoder.withIndent('  ').convert({
-      'app': kBackupApp,
-      'version': kBackupVersion,
-      'exportedAt': at.toIso8601String(),
-      'subscriptions': [for (final s in subs) s.toJson()],
-      'dismissedSuggestions': dismissed.toList()..sort(),
-    });
+String encodeBackup(
+  List<Subscription> subs, {
+  required DateTime at,
+  Set<String> dismissed = const {},
+}) => const JsonEncoder.withIndent('  ').convert({
+  'app': kBackupApp,
+  'version': kBackupVersion,
+  'exportedAt': at.toIso8601String(),
+  'subscriptions': [for (final s in subs) s.toJson()],
+  'dismissedSuggestions': dismissed.toList()..sort(),
+});
 
 class BackupContents {
   const BackupContents(this.subscriptions, this.dismissed, this.skipped);
@@ -36,7 +39,9 @@ BackupContents decodeBackup(String text) {
   } catch (_) {
     throw const FormatException('not_backup');
   }
-  if (root is! Map || root['app'] != kBackupApp || root['subscriptions'] is! List) {
+  if (root is! Map ||
+      root['app'] != kBackupApp ||
+      root['subscriptions'] is! List) {
     throw const FormatException('not_backup');
   }
   if (root['version'] is int && (root['version'] as int) > kBackupVersion) {
@@ -45,7 +50,9 @@ BackupContents decodeBackup(String text) {
   final subs = <Subscription>[];
   var skipped = 0;
   for (final e in root['subscriptions'] as List) {
-    final s = e is Map ? Subscription.fromJson(Map<String, Object?>.from(e)) : null;
+    final s = e is Map
+        ? Subscription.fromJson(Map<String, Object?>.from(e))
+        : null;
     if (s == null) {
       skipped++;
     } else {
@@ -53,7 +60,10 @@ BackupContents decodeBackup(String text) {
     }
   }
   final dismissed = {
-    for (final d in (root['dismissedSuggestions'] is List ? root['dismissedSuggestions'] as List : const []))
+    for (final d
+        in (root['dismissedSuggestions'] is List
+            ? root['dismissedSuggestions'] as List
+            : const []))
       if (d is String) d,
   };
   return BackupContents(subs, dismissed, skipped);

@@ -10,7 +10,9 @@ import '../l10n/strings.dart';
 import '../util/format.dart';
 
 /// The widget's lines for [store] now — pure, so a test can check them.
-({String label, String total, String next}) widgetLines(SubscriptionStore store) {
+({String label, String total, String next}) widgetLines(
+  SubscriptionStore store,
+) {
   final next = store.nextUp;
   return (
     label: t('widget_label'),
@@ -19,7 +21,9 @@ import '../util/format.dart';
         ? t('widget_none')
         : tp('widget_next', {
             'name': next.name,
-            'when': inDaysText(next.daysUntilRenewal(store.today)).toLowerCase(),
+            'when': inDaysText(
+              next.daysUntilRenewal(store.today),
+            ).toLowerCase(),
             'amount': rupees(next.price),
           }),
   );
@@ -33,7 +37,8 @@ class WidgetSync {
 
   final SubscriptionStore store;
 
-  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   Future<void> _push() async {
     if (!supported || !store.loaded) return;
@@ -42,7 +47,9 @@ class WidgetSync {
       await HomeWidget.saveWidgetData<String>('sw_label', l.label);
       await HomeWidget.saveWidgetData<String>('sw_total', l.total);
       await HomeWidget.saveWidgetData<String>('sw_next', l.next);
-      await HomeWidget.updateWidget(qualifiedAndroidName: 'com.subwatch.subwatch.SubWatchWidgetProvider');
+      await HomeWidget.updateWidget(
+        qualifiedAndroidName: 'com.subwatch.subwatch.SubWatchWidgetProvider',
+      );
     } catch (_) {
       // No widget placed, or the launcher is busy: the next change retries.
     }

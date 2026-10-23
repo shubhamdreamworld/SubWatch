@@ -8,7 +8,8 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'receipt_parser.dart';
 
 class ReceiptReader {
-  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// The suggestion from the image at [path]; an empty guess when nothing
   /// could be read.
@@ -16,7 +17,9 @@ class ReceiptReader {
     if (!supported) return const ReceiptGuess();
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
-      final result = await recognizer.processImage(InputImage.fromFilePath(path));
+      final result = await recognizer.processImage(
+        InputImage.fromFilePath(path),
+      );
       return parseReceipt(result.text);
     } finally {
       await recognizer.close();

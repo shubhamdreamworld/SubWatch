@@ -23,7 +23,12 @@ const int kRemindersAhead = 3;
 
 /// One reminder: when, and what it says.
 class PlannedReminder {
-  const PlannedReminder({required this.id, required this.at, required this.title, required this.body});
+  const PlannedReminder({
+    required this.id,
+    required this.at,
+    required this.title,
+    required this.body,
+  });
   final int id;
   final DateTime at;
   final String title;
@@ -43,15 +48,23 @@ List<PlannedReminder> planReminders(List<Subscription> subs, DateTime now) {
       if (at.isAfter(now)) {
         final when = inDaysText(s.remindDaysBefore).toLowerCase();
         // The first charge after a free trial is the one people forget.
-        final trialEnd = s.trialEndsOn != null && dayOf(s.trialEndsOn!) == renewal;
-        final args = {'name': s.name, 'when': when, 'amount': rupees(s.price), 'date': ddmmyyyy(renewal)};
-        out.add(PlannedReminder(
-          // Stable per subscription and renewal: 32 slots each.
-          id: (_stableHash(s.id) % 60000) * 32 + n,
-          at: at,
-          title: tp(trialEnd ? 'rem_trial_title' : 'rem_title', args),
-          body: tp(trialEnd ? 'rem_trial_body' : 'rem_body', args),
-        ));
+        final trialEnd =
+            s.trialEndsOn != null && dayOf(s.trialEndsOn!) == renewal;
+        final args = {
+          'name': s.name,
+          'when': when,
+          'amount': rupees(s.price),
+          'date': ddmmyyyy(renewal),
+        };
+        out.add(
+          PlannedReminder(
+            // Stable per subscription and renewal: 32 slots each.
+            id: (_stableHash(s.id) % 60000) * 32 + n,
+            at: at,
+            title: tp(trialEnd ? 'rem_trial_title' : 'rem_title', args),
+            body: tp(trialEnd ? 'rem_trial_body' : 'rem_body', args),
+          ),
+        );
       }
       // The renewal after this one.
       renewal = s.nextRenewal(renewal.add(const Duration(days: 1)));
@@ -72,18 +85,20 @@ class Reminders {
   Reminders._();
   static final Reminders instance = Reminders._();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static AndroidNotificationDetails get _android => AndroidNotificationDetails(
-        'renewals',
-        t('rem_channel'),
-        channelDescription: t('rem_channel_body'),
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-      );
+    'renewals',
+    t('rem_channel'),
+    channelDescription: t('rem_channel_body'),
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+  );
 
   Future<void> init() async {
     if (!supported || _ready) return;
@@ -95,7 +110,9 @@ class Reminders {
       tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
     }
     await _plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
     );
     _ready = true;
   }
@@ -104,7 +121,10 @@ class Reminders {
   Future<bool> requestPermission() async {
     if (!supported) return false;
     await init();
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     return await android?.requestNotificationsPermission() ?? false;
   }
 

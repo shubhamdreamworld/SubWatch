@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -13,6 +12,7 @@ import '../platform/device.dart';
 import '../services/auto_detect.dart';
 import '../services/backup.dart';
 import '../util/format.dart';
+import 'auto_setup.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.store});
@@ -22,7 +22,8 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   bool _access = false;
 
   SubscriptionStore get store => widget.store;
@@ -51,47 +52,45 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     if (mounted) setState(() => _access = a);
   }
 
-  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _say(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _toggleAuto(bool on) async {
     if (!on) {
       await store.setAutoDetect(false);
       return;
     }
-    // Prominent disclosure (Google Play User Data policy), before Android's page.
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: const ValueKey('auto-disclosure'),
-        title: Text(t('auto_disclose_title')),
-        content: Text(t('auto_disclose_body')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('not_now'))),
-          FilledButton(key: const ValueKey('auto-agree'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('agree_continue'))),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    await store.setAutoDetect(true);
-    if (!_access) await Device.instance.openNotificationAccess();
+    await turnOnAutoDetect(context, store);
   }
 
   Future<void> _checkNow() async {
     final raw = await Device.instance.takeDetected();
     final seen = [for (final m in raw) ?SeenNotification.fromMap(m)];
     final n = await store.applyDetected(seen);
-    if (mounted) _say(n == 0 ? t('auto_nothing_new') : tp('auto_changed', {'n': '$n'}));
+    if (mounted) {
+      _say(n == 0 ? t('auto_nothing_new') : tp('auto_changed', {'n': '$n'}));
+    }
   }
 
   Future<void> _export() async {
     try {
       final now = DateTime.now();
-      final text = encodeBackup(store.items, at: now, dismissed: store.dismissed);
+      final text = encodeBackup(
+        store.items,
+        at: now,
+        dismissed: store.dismissed,
+      );
       final dir = await getTemporaryDirectory();
       final name = 'subwatch-backup-${ddmmyyyy(now).replaceAll('/', '-')}.json';
       final f = File('${dir.path}/$name');
       await f.writeAsString(text);
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], subject: name, text: t('backup_share_text')));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(f.path, mimeType: 'application/json')],
+          subject: name,
+          text: t('backup_share_text'),
+        ),
+      );
     } catch (_) {
       if (mounted) _say(t('backup_failed'));
     }
@@ -104,7 +103,15 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     try {
       b = decodeBackup(utf8.decode(await f.readAsBytes()));
     } on FormatException catch (e) {
-      if (mounted) _say(t(e.message == 'newer_backup' ? 'restore_newer' : 'restore_not_backup'));
+      if (mounted) {
+        _say(
+          t(
+            e.message == 'newer_backup'
+                ? 'restore_newer'
+                : 'restore_not_backup',
+          ),
+        );
+      }
       return;
     } catch (_) {
       if (mounted) _say(t('restore_not_backup'));
@@ -115,10 +122,21 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t('restore_title')),
-        content: Text(tp('restore_body', {'now': '${store.items.length}', 'backup': '${b.subscriptions.length}'})),
+        content: Text(
+          tp('restore_body', {
+            'now': '${store.items.length}',
+            'backup': '${b.subscriptions.length}',
+          }),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('restore_do'))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('restore_do')),
+          ),
         ],
       ),
     );
@@ -129,70 +147,95 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
-    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final android = canAutoDetect;
     return ListenableBuilder(
       listenable: Listenable.merge([store, Lang.current]),
       builder: (context, _) {
         final tt = Theme.of(context).textTheme;
         return Scaffold(
-          appBar: AppBar(title: Text(t('tab_settings'))),
-          body: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-            _Head(t('set_language')),
-            RadioGroup<String>(
-              groupValue: Lang.current.value,
-              onChanged: (v) => Lang.set(v!),
-              child: Column(children: [
-                for (final code in kLanguages.keys)
-                  RadioListTile<String>(key: ValueKey('lang-$code'), value: code, title: Text(kLanguages[code]!)),
-              ]),
-            ),
-            const Divider(),
-            _Head(t('set_auto')),
-            SwitchListTile(
-              key: const ValueKey('auto-switch'),
-              title: Text(t('set_auto_switch')),
-              subtitle: Text(t('set_auto_body')),
-              value: store.autoDetect,
-              onChanged: android ? _toggleAuto : null,
-            ),
-            if (store.autoDetect)
-              ListTile(
-                key: const ValueKey('auto-status'),
-                leading: Icon(_access ? Icons.check_circle : Icons.error_outline,
-                    color: _access ? Colors.green : Theme.of(context).colorScheme.error),
-                title: Text(t(_access ? 'auto_access_on' : 'auto_access_off')),
-                trailing: _access
-                    ? TextButton(key: const ValueKey('auto-check'), onPressed: _checkNow, child: Text(t('auto_check_now')))
-                    : TextButton(onPressed: Device.instance.openNotificationAccess, child: Text(t('auto_open_settings'))),
+          body: CustomScrollView(
+            slivers: [
+              SliverAppBar.large(title: Text(t('tab_settings'))),
+              SliverList.list(
+                children: [
+                  _Head(t('set_language')),
+                  RadioGroup<String>(
+                    groupValue: Lang.current.value,
+                    onChanged: (v) => Lang.set(v!),
+                    child: Column(
+                      children: [
+                        for (final code in kLanguages.keys)
+                          RadioListTile<String>(
+                            key: ValueKey('lang-$code'),
+                            value: code,
+                            title: Text(kLanguages[code]!),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                  _Head(t('set_auto')),
+                  SwitchListTile(
+                    key: const ValueKey('auto-switch'),
+                    title: Text(t('set_auto_switch')),
+                    subtitle: Text(t('set_auto_body')),
+                    value: store.autoDetect,
+                    onChanged: android ? _toggleAuto : null,
+                  ),
+                  if (store.autoDetect)
+                    ListTile(
+                      key: const ValueKey('auto-status'),
+                      leading: Icon(
+                        _access ? Icons.check_circle : Icons.error_outline,
+                        color: _access
+                            ? Colors.green
+                            : Theme.of(context).colorScheme.error,
+                      ),
+                      title: Text(
+                        t(_access ? 'auto_access_on' : 'auto_access_off'),
+                      ),
+                      trailing: _access
+                          ? TextButton(
+                              key: const ValueKey('auto-check'),
+                              onPressed: _checkNow,
+                              child: Text(t('auto_check_now')),
+                            )
+                          : TextButton(
+                              onPressed: Device.instance.openNotificationAccess,
+                              child: Text(t('auto_open_settings')),
+                            ),
+                    ),
+                  if (!android)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(t('auto_android_only'), style: tt.bodySmall),
+                    ),
+                  const Divider(),
+                  _Head(t('set_backup')),
+                  ListTile(
+                    key: const ValueKey('backup-export'),
+                    leading: const Icon(Icons.upload_file),
+                    title: Text(t('backup_export')),
+                    subtitle: Text(t('backup_export_body')),
+                    onTap: _export,
+                  ),
+                  ListTile(
+                    key: const ValueKey('backup-restore'),
+                    leading: const Icon(Icons.restore),
+                    title: Text(t('backup_restore')),
+                    subtitle: Text(t('backup_restore_body')),
+                    onTap: _restore,
+                  ),
+                  const Divider(),
+                  _Head(t('set_privacy')),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    child: Text(t('privacy_body'), style: tt.bodyMedium),
+                  ),
+                ],
               ),
-            if (!android)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(t('auto_android_only'), style: tt.bodySmall),
-              ),
-            const Divider(),
-            _Head(t('set_backup')),
-            ListTile(
-              key: const ValueKey('backup-export'),
-              leading: const Icon(Icons.upload_file),
-              title: Text(t('backup_export')),
-              subtitle: Text(t('backup_export_body')),
-              onTap: _export,
-            ),
-            ListTile(
-              key: const ValueKey('backup-restore'),
-              leading: const Icon(Icons.restore),
-              title: Text(t('backup_restore')),
-              subtitle: Text(t('backup_restore_body')),
-              onTap: _restore,
-            ),
-            const Divider(),
-            _Head(t('set_privacy')),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: Text(t('privacy_body'), style: tt.bodyMedium),
-            ),
-          ]),
+            ],
+          ),
         );
       },
     );
@@ -205,7 +248,12 @@ class _Head extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    ),
+  );
 }

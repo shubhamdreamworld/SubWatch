@@ -21,7 +21,11 @@ class MonthOutgo {
 }
 
 class YearlySaving {
-  const YearlySaving({required this.sub, required this.yearlyPlan, required this.saving});
+  const YearlySaving({
+    required this.sub,
+    required this.yearlyPlan,
+    required this.saving,
+  });
   final Subscription sub;
   final PresetPlan yearlyPlan;
 
@@ -33,7 +37,12 @@ class YearlySaving {
 List<ServiceShare> byService(List<Subscription> subs) {
   final out = [
     for (final s in subs)
-      if (s.active) ServiceShare(s.name, s.monthlyCost, s.colorValue ?? presetById(s.presetId)?.color),
+      if (s.active)
+        ServiceShare(
+          s.name,
+          s.monthlyCost,
+          s.colorValue ?? presetById(s.presetId)?.color,
+        ),
   ]..sort((a, b) => b.monthly.compareTo(a.monthly));
   return out;
 }
@@ -52,7 +61,11 @@ Map<String, double> byCategory(List<Subscription> subs) {
 
 /// What will actually be charged in each of the next [months] months from
 /// [today]'s month: every renewal that falls in it, at full price.
-List<MonthOutgo> nextMonths(List<Subscription> subs, DateTime today, {int months = 12}) {
+List<MonthOutgo> nextMonths(
+  List<Subscription> subs,
+  DateTime today, {
+  int months = 12,
+}) {
   final start = DateTime(today.year, today.month);
   final end = DateTime(today.year, today.month + months);
   final amounts = List<double>.filled(months, 0);
@@ -69,7 +82,10 @@ List<MonthOutgo> nextMonths(List<Subscription> subs, DateTime today, {int months
       r = s.nextRenewal(r.add(const Duration(days: 1)));
     }
   }
-  return [for (var i = 0; i < months; i++) MonthOutgo(DateTime(start.year, start.month + i), amounts[i], counts[i])];
+  return [
+    for (var i = 0; i < months; i++)
+      MonthOutgo(DateTime(start.year, start.month + i), amounts[i], counts[i]),
+  ];
 }
 
 /// Monthly plans of ready-made services that also sell a yearly plan of the
@@ -82,10 +98,14 @@ List<YearlySaving> yearlySavings(List<Subscription> subs) {
     if (preset == null) continue;
     for (final pl in preset.plans) {
       if (pl.cycle != BillingCycle.yearly) continue;
-      final sameTier = pl.name == '${s.plan} (yearly)' || (s.plan == 'Monthly' && pl.name == 'Yearly');
+      final sameTier =
+          pl.name == '${s.plan} (yearly)' ||
+          (s.plan == 'Monthly' && pl.name == 'Yearly');
       if (!sameTier) continue;
       final saving = s.price * 12 - pl.price;
-      if (saving > 0) out.add(YearlySaving(sub: s, yearlyPlan: pl, saving: saving));
+      if (saving > 0) {
+        out.add(YearlySaving(sub: s, yearlyPlan: pl, saving: saving));
+      }
     }
   }
   out.sort((a, b) => b.saving.compareTo(a.saving));

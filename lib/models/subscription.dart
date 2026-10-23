@@ -28,18 +28,18 @@ enum BillingCycle {
 
   /// Months in one cycle; weekly is handled apart.
   int get months => switch (this) {
-        weekly => 0,
-        monthly => 1,
-        quarterly => 3,
-        halfYearly => 6,
-        yearly => 12,
-      };
+    weekly => 0,
+    monthly => 1,
+    quarterly => 3,
+    halfYearly => 6,
+    yearly => 12,
+  };
 
   /// The cost of one cycle spread over an average month.
   double monthlyShare(double price) => switch (this) {
-        weekly => price * 52 / 12,
-        _ => price / months,
-      };
+    weekly => price * 52 / 12,
+    _ => price / months,
+  };
 }
 
 /// Where a subscription came from.
@@ -52,11 +52,13 @@ enum SubSource {
 
   const SubSource(this.wire);
   final String wire;
-  static SubSource parse(Object? v) => values.firstWhere((s) => s.wire == v, orElse: () => manual);
+  static SubSource parse(Object? v) =>
+      values.firstWhere((s) => s.wire == v, orElse: () => manual);
 }
 
 /// The first renewal after a payment made on [paidOn]: one cycle on.
-DateTime renewalAfterPayment(DateTime paidOn, BillingCycle cycle) => cycle == BillingCycle.weekly
+DateTime renewalAfterPayment(DateTime paidOn, BillingCycle cycle) =>
+    cycle == BillingCycle.weekly
     ? dayOf(paidOn).add(const Duration(days: 7))
     : addMonths(dayOf(paidOn), cycle.months);
 
@@ -98,7 +100,8 @@ class Subscription {
   final SubSource source;
 
   /// Still inside the free trial on [today].
-  bool inTrial(DateTime today) => trialEndsOn != null && !dayOf(today).isAfter(dayOf(trialEndsOn!));
+  bool inTrial(DateTime today) =>
+      trialEndsOn != null && !dayOf(today).isAfter(dayOf(trialEndsOn!));
 
   final String id;
   final String name;
@@ -157,7 +160,9 @@ class Subscription {
 
   /// Whether the reminder for the next renewal is due on [today].
   bool reminderDue(DateTime today) =>
-      active && remindDaysBefore > 0 && daysUntilRenewal(today) <= remindDaysBefore;
+      active &&
+      remindDaysBefore > 0 &&
+      daysUntilRenewal(today) <= remindDaysBefore;
 
   double get monthlyCost => active ? cycle.monthlyShare(price) : 0;
   double get yearlyCost => monthlyCost * 12;
@@ -176,40 +181,40 @@ class Subscription {
     DateTime? trialEndsOn,
     bool clearTrial = false,
     SubSource? source,
-  }) =>
-      Subscription(
-        trialEndsOn: clearTrial ? null : (trialEndsOn ?? this.trialEndsOn),
-        source: source ?? this.source,
-        id: id,
-        name: name ?? this.name,
-        price: price ?? this.price,
-        cycle: cycle ?? this.cycle,
-        anchor: anchor ?? this.anchor,
-        plan: plan ?? this.plan,
-        presetId: presetId ?? this.presetId,
-        remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
-        notes: notes ?? this.notes,
-        active: active ?? this.active,
-        colorValue: colorValue ?? this.colorValue,
-      );
+  }) => Subscription(
+    trialEndsOn: clearTrial ? null : (trialEndsOn ?? this.trialEndsOn),
+    source: source ?? this.source,
+    id: id,
+    name: name ?? this.name,
+    price: price ?? this.price,
+    cycle: cycle ?? this.cycle,
+    anchor: anchor ?? this.anchor,
+    plan: plan ?? this.plan,
+    presetId: presetId ?? this.presetId,
+    remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
+    notes: notes ?? this.notes,
+    active: active ?? this.active,
+    colorValue: colorValue ?? this.colorValue,
+  );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'name': name,
-        'price': price,
-        'cycle': cycle.wire,
-        'anchor': '${anchor.year.toString().padLeft(4, '0')}-'
-            '${anchor.month.toString().padLeft(2, '0')}-'
-            '${anchor.day.toString().padLeft(2, '0')}',
-        'plan': plan,
-        if (presetId != null) 'presetId': presetId,
-        'remindDaysBefore': remindDaysBefore,
-        'notes': notes,
-        'active': active,
-        if (colorValue != null) 'color': colorValue,
-        if (trialEndsOn != null) 'trialEndsOn': _ymd(trialEndsOn!),
-        'source': source.wire,
-      };
+    'id': id,
+    'name': name,
+    'price': price,
+    'cycle': cycle.wire,
+    'anchor':
+        '${anchor.year.toString().padLeft(4, '0')}-'
+        '${anchor.month.toString().padLeft(2, '0')}-'
+        '${anchor.day.toString().padLeft(2, '0')}',
+    'plan': plan,
+    if (presetId != null) 'presetId': presetId,
+    'remindDaysBefore': remindDaysBefore,
+    'notes': notes,
+    'active': active,
+    if (colorValue != null) 'color': colorValue,
+    if (trialEndsOn != null) 'trialEndsOn': _ymd(trialEndsOn!),
+    'source': source.wire,
+  };
 
   static String _ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -230,11 +235,15 @@ class Subscription {
       anchor: dayOf(anchor),
       plan: m['plan'] is String ? m['plan'] as String : '',
       presetId: m['presetId'] is String ? m['presetId'] as String : null,
-      remindDaysBefore: m['remindDaysBefore'] is int ? m['remindDaysBefore'] as int : 3,
+      remindDaysBefore: m['remindDaysBefore'] is int
+          ? m['remindDaysBefore'] as int
+          : 3,
       notes: m['notes'] is String ? m['notes'] as String : '',
       active: m['active'] != false,
       colorValue: m['color'] is int ? m['color'] as int : null,
-      trialEndsOn: m['trialEndsOn'] == null ? null : DateTime.tryParse('${m['trialEndsOn']}'),
+      trialEndsOn: m['trialEndsOn'] == null
+          ? null
+          : DateTime.tryParse('${m['trialEndsOn']}'),
       source: SubSource.parse(m['source']),
     );
   }

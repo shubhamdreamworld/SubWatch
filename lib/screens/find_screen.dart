@@ -23,7 +23,9 @@ class FindScreen extends StatefulWidget {
 Uri? searchLink(Preset preset, String title) {
   final tpl = preset.searchUrl;
   if (tpl == null || title.trim().isEmpty) return null;
-  return Uri.parse(tpl.replaceAll('{q}', Uri.encodeQueryComponent(title.trim())));
+  return Uri.parse(
+    tpl.replaceAll('{q}', Uri.encodeQueryComponent(title.trim())),
+  );
 }
 
 class _FindScreenState extends State<FindScreen> {
@@ -39,7 +41,9 @@ class _FindScreenState extends State<FindScreen> {
     if (widget.open != null) return widget.open!(uri);
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('find_cannot_open'))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t('find_cannot_open'))));
     }
   }
 
@@ -51,50 +55,73 @@ class _FindScreenState extends State<FindScreen> {
         final mine = <Preset>[];
         for (final s in widget.store.active) {
           final p = presetById(s.presetId);
-          if (p != null && p.searchUrl != null && !mine.contains(p)) mine.add(p);
+          if (p != null && p.searchUrl != null && !mine.contains(p)) {
+            mine.add(p);
+          }
         }
         final title = _q.text.trim();
         return Scaffold(
-          appBar: AppBar(title: Text(t('find_title'))),
-          body: ListView(padding: const EdgeInsets.all(16), children: [
-            TextField(
-              key: const ValueKey('find-q'),
-              controller: _q,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                labelText: t('find_hint'),
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (mine.isEmpty)
-              Text(t('find_none'))
-            else ...[
-              Text(t('find_in_your_apps'), style: Theme.of(context).textTheme.titleSmall),
-              for (final p in mine)
-                ListTile(
-                  key: ValueKey('find-${p.id}'),
-                  contentPadding: EdgeInsets.zero,
-                  enabled: title.isNotEmpty,
-                  leading: CircleAvatar(backgroundColor: Color(p.color), radius: 14),
-                  title: Text(tp('find_in', {'name': p.name})),
-                  trailing: const Icon(Icons.open_in_new),
-                  onTap: title.isEmpty ? null : () => _go(searchLink(p, title)!),
+          body: CustomScrollView(
+            slivers: [
+              SliverAppBar.large(title: Text(t('find_title'))),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverList.list(
+                  children: [
+                    TextField(
+                      key: const ValueKey('find-q'),
+                      controller: _q,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        labelText: t('find_hint'),
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (mine.isEmpty)
+                      Text(t('find_none'))
+                    else ...[
+                      Text(
+                        t('find_in_your_apps'),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      for (final p in mine)
+                        ListTile(
+                          key: ValueKey('find-${p.id}'),
+                          contentPadding: EdgeInsets.zero,
+                          enabled: title.isNotEmpty,
+                          leading: CircleAvatar(
+                            backgroundColor: Color(p.color),
+                            radius: 14,
+                          ),
+                          title: Text(tp('find_in', {'name': p.name})),
+                          trailing: const Icon(Icons.open_in_new),
+                          onTap: title.isEmpty
+                              ? null
+                              : () => _go(searchLink(p, title)!),
+                        ),
+                    ],
+                    if (title.isNotEmpty) ...[
+                      const Divider(height: 32),
+                      ListTile(
+                        key: const ValueKey('find-web'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.travel_explore),
+                        title: Text(t('find_web')),
+                        subtitle: Text(t('find_web_body')),
+                        onTap: () => _go(
+                          Uri.https('www.google.com', '/search', {
+                            'q': '$title watch online India',
+                          }),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-            ],
-            if (title.isNotEmpty) ...[
-              const Divider(height: 32),
-              ListTile(
-                key: const ValueKey('find-web'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.travel_explore),
-                title: Text(t('find_web')),
-                subtitle: Text(t('find_web_body')),
-                onTap: () => _go(Uri.https('www.google.com', '/search', {'q': '$title watch online India'})),
               ),
             ],
-          ]),
+          ),
         );
       },
     );

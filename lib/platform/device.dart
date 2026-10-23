@@ -15,7 +15,8 @@ class Device {
   static final Device instance = Device._();
 
   static const MethodChannel _channel = MethodChannel('subwatch/device');
-  static bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get _android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   final StreamController<String> _shared = StreamController<String>.broadcast();
 
@@ -33,7 +34,9 @@ class Device {
   Future<Set<String>> installed(List<String> packages) async {
     if (!_android || packages.isEmpty) return {};
     try {
-      final got = await _channel.invokeListMethod<String>('installedPackages', {'packages': packages});
+      final got = await _channel.invokeListMethod<String>('installedPackages', {
+        'packages': packages,
+      });
       return {...?got};
     } catch (_) {
       return {};
@@ -55,7 +58,8 @@ class Device {
   Future<bool> openNotificationAccess() async {
     if (!_android) return false;
     try {
-      return await _channel.invokeMethod<bool>('openNotificationAccess') ?? false;
+      return await _channel.invokeMethod<bool>('openNotificationAccess') ??
+          false;
     } catch (_) {
       return false;
     }
@@ -67,7 +71,10 @@ class Device {
     if (!_android) return const [];
     try {
       final got = await _channel.invokeListMethod<Object?>('takeDetected');
-      return [for (final e in got ?? const []) if (e is Map) e];
+      return [
+        for (final e in got ?? const [])
+          if (e is Map) e,
+      ];
     } catch (_) {
       return const [];
     }

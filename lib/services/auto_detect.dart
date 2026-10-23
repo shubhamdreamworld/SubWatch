@@ -25,7 +25,11 @@ import 'receipt_parser.dart';
 
 /// One notification as the Android side kept it.
 class SeenNotification {
-  const SeenNotification({required this.package, required this.at, required this.text});
+  const SeenNotification({
+    required this.package,
+    required this.at,
+    required this.text,
+  });
   final String package;
   final DateTime at;
   final String text;
@@ -35,13 +39,25 @@ class SeenNotification {
     final at = m['at'];
     final text = m['text'];
     if (pkg is! String || at is! int || text is! String) return null;
-    return SeenNotification(package: pkg, at: DateTime.fromMillisecondsSinceEpoch(at), text: text);
+    return SeenNotification(
+      package: pkg,
+      at: DateTime.fromMillisecondsSinceEpoch(at),
+      text: text,
+    );
   }
 }
 
 /// A payment read from a notification.
 class DetectedPayment {
-  const DetectedPayment({required this.amount, required this.paidOn, this.preset, this.merchant, this.cycle, this.planName, this.renewsOn});
+  const DetectedPayment({
+    required this.amount,
+    required this.paidOn,
+    this.preset,
+    this.merchant,
+    this.cycle,
+    this.planName,
+    this.renewsOn,
+  });
   final double amount;
   final DateTime paidOn;
   final Preset? preset;
@@ -55,7 +71,9 @@ class DetectedPayment {
   final DateTime? renewsOn;
 
   /// A key to compare payments to the same merchant.
-  String get merchantKey => (preset?.id ?? merchant ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  String get merchantKey => (preset?.id ?? merchant ?? '')
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
 
 final RegExp _toMerchant = RegExp(
@@ -108,12 +126,22 @@ class PastPayment {
   final DateTime on;
   final String name;
 
-  Map<String, Object?> toJson() => {'k': key, 'a': amount, 'd': on.millisecondsSinceEpoch, 'n': name};
+  Map<String, Object?> toJson() => {
+    'k': key,
+    'a': amount,
+    'd': on.millisecondsSinceEpoch,
+    'n': name,
+  };
   static PastPayment? fromJson(Object? o) {
     if (o is! Map) return null;
     final k = o['k'], a = o['a'], d = o['d'], n = o['n'];
     if (k is! String || a is! num || d is! int || n is! String) return null;
-    return PastPayment(k, a.toDouble(), DateTime.fromMillisecondsSinceEpoch(d), n);
+    return PastPayment(
+      k,
+      a.toDouble(),
+      DateTime.fromMillisecondsSinceEpoch(d),
+      n,
+    );
   }
 }
 
@@ -143,14 +171,21 @@ class Decision {
 
 /// What one payment does, given the current subscriptions and the payments
 /// remembered so far. Pure: the store applies the decision.
-Decision decide(DetectedPayment p, List<Subscription> subs, List<PastPayment> past, {required String Function() newId}) {
+Decision decide(
+  DetectedPayment p,
+  List<Subscription> subs,
+  List<PastPayment> past, {
+  required String Function() newId,
+}) {
   // 1. Already listed: matched by service, or by name for unknown merchants.
   Subscription? existing;
   for (final s in subs) {
     final byPreset = p.preset != null && s.presetId == p.preset!.id;
-    final byName = p.preset == null &&
+    final byName =
+        p.preset == null &&
         p.merchant != null &&
-        s.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '') == p.merchantKey;
+        s.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '') ==
+            p.merchantKey;
     if (byPreset || byName) {
       existing = s;
       break;
@@ -161,20 +196,28 @@ Decision decide(DetectedPayment p, List<Subscription> subs, List<PastPayment> pa
     final next = p.renewsOn ?? renewalAfterPayment(p.paidOn, cycle);
     final after = existing.copyWith(
       anchor: next,
-      price: (p.amount - existing.price).abs() >= 0.5 ? p.amount : existing.price,
+      price: (p.amount - existing.price).abs() >= 0.5
+          ? p.amount
+          : existing.price,
       cycle: cycle,
       clearTrial: true,
       active: true,
     );
     // The same payment told twice (the UPI app and the bank both notify):
     // nothing changes the second time.
-    final unchanged = dayOf(after.anchor) == dayOf(existing.anchor) &&
+    final unchanged =
+        dayOf(after.anchor) == dayOf(existing.anchor) &&
         after.price == existing.price &&
         after.cycle == existing.cycle &&
         existing.trialEndsOn == null &&
         existing.active;
     if (unchanged) return Decision(DecisionKind.ignored, payment: p);
-    return Decision(DecisionKind.updated, before: existing, after: after, payment: p);
+    return Decision(
+      DecisionKind.updated,
+      before: existing,
+      after: after,
+      payment: p,
+    );
   }
 
   // 2. A known service: added at once.

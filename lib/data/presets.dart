@@ -115,9 +115,7 @@ const List<Preset> kPresets = [
     androidPackage: 'tv.accedo.airtel.wynk',
     keywords: ['xstream'],
     color: 0xFFE40000,
-    plans: [
-      PresetPlan('Monthly', 149, BillingCycle.monthly),
-    ],
+    plans: [PresetPlan('Monthly', 149, BillingCycle.monthly)],
   ),
   Preset(
     id: 'google_one',
@@ -139,9 +137,7 @@ const List<Preset> kPresets = [
     installHint: 'ChatGPT is installed. Do you pay for Plus?',
     color: 0xFF10A37F,
     category: 'Apps',
-    plans: [
-      PresetPlan('Plus', 1999, BillingCycle.monthly),
-    ],
+    plans: [PresetPlan('Plus', 1999, BillingCycle.monthly)],
   ),
 ];
 

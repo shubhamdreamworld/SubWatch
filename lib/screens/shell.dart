@@ -10,7 +10,12 @@ import 'settings_screen.dart';
 
 /// The four tabs: Subscriptions, Insights, Find, Settings.
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.store, this.pickImage, this.readReceipt});
+  const Shell({
+    super.key,
+    required this.store,
+    this.pickImage,
+    this.readReceipt,
+  });
 
   final SubscriptionStore store;
   final Future<String?> Function()? pickImage;
@@ -26,7 +31,11 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(store: widget.store, pickImage: widget.pickImage, readReceipt: widget.readReceipt),
+      HomeScreen(
+        store: widget.store,
+        pickImage: widget.pickImage,
+        readReceipt: widget.readReceipt,
+      ),
       InsightsScreen(store: widget.store),
       FindScreen(store: widget.store),
       SettingsScreen(store: widget.store),
