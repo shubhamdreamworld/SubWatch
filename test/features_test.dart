@@ -92,6 +92,23 @@ void main() {
       expect(readPayment(note('₹120 received', oct23)), isNull);
     });
 
+    test('OTPs, failures, refunds, money received and the notice before an AutoPay are not payments', () {
+      for (final text in [
+        '123456 is your OTP for a payment of Rs 499 to Netflix. Do not share it.',
+        'Your AutoPay of ₹499 to Netflix failed',
+        'Payment of ₹499 to Netflix declined',
+        'Refund of ₹499 from Netflix processed',
+        'Rs.499 will be debited on 25/10/2026 for your Netflix mandate',
+        'Pre-debit notification: Rs 499 for Netflix subscription',
+        'Rs 499 credited to your a/c from Netflix',
+      ]) {
+        expect(readPayment(note(text, oct23)), isNull, reason: text);
+      }
+      // The words above do not stop real payments.
+      expect(readPayment(note('AutoPay of ₹499 to Netflix successful', oct23)), isNotNull);
+      expect(readPayment(note('Rs.499.00 debited for NETFLIX autopay', oct23)), isNotNull);
+    });
+
     test('the gap between two payments gives the cycle', () {
       expect(cycleFromGap(7), BillingCycle.weekly);
       expect(cycleFromGap(31), BillingCycle.monthly);

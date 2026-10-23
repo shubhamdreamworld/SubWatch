@@ -63,8 +63,21 @@ final RegExp _toMerchant = RegExp(
   caseSensitive: false,
 );
 
+/// Messages that mention money but are not a payment that went through:
+/// OTPs, failed or declined attempts, refunds, money received, and the
+/// "will be debited tomorrow" notice banks send before an AutoPay (the
+/// debit itself follows, and is the one counted).
+/// Keep in step with PaymentListener.kt.
+final RegExp _notAPayment = RegExp(
+  r"\botp\b|one[ -]time password|do not share|\bfailed\b|declined|unsuccessful|could not be|refund|revers|cashback"
+  r"|will be (?:debited|charged|deducted|paid)|to be (?:debited|charged)|pre-?debit|is due\b|due on|upcoming|scheduled"
+  r"|received from|credited to your|credited to a/?c",
+  caseSensitive: false,
+);
+
 /// The payment in [n], or null when it is not one SubWatch can use.
 DetectedPayment? readPayment(SeenNotification n) {
+  if (_notAPayment.hasMatch(n.text)) return null;
   final g = parseReceipt(n.text);
   final amount = g.amount;
   if (amount == null) return null;

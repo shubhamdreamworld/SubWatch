@@ -48,9 +48,20 @@ class PaymentListener : NotificationListenerService() {
             "recurring", "standing instruction", "e-mandate",
         )
 
+        // Not a payment that went through (OTPs, failures, refunds, money
+        // received, the notice before an AutoPay). Keep in step with
+        // _notAPayment in lib/services/auto_detect.dart.
+        private val notAPayment = Regex(
+            "\\botp\\b|one[ -]time password|do not share|\\bfailed\\b|declined|unsuccessful|could not be|refund|revers|cashback" +
+                "|will be (?:debited|charged|deducted|paid)|to be (?:debited|charged)|pre-?debit|is due\\b|due on|upcoming|scheduled" +
+                "|received from|credited to your|credited to a/?c",
+            RegexOption.IGNORE_CASE,
+        )
+
         fun worthKeeping(text: String): Boolean {
             val lower = text.lowercase()
             if (!money.containsMatchIn(lower)) return false
+            if (notAPayment.containsMatchIn(lower)) return false
             return services.any { lower.contains(it) } || words.any { lower.contains(it) }
         }
 
