@@ -4,14 +4,21 @@ import 'package:flutter/services.dart';
 import '../data/presets.dart';
 import '../data/store.dart';
 import '../models/subscription.dart';
+import '../services/receipt_parser.dart';
 import '../util/format.dart';
 
 /// Add a subscription (pick a ready-made service, or "Other") or edit one.
 class EditScreen extends StatefulWidget {
-  const EditScreen({super.key, required this.store, this.existing});
+  const EditScreen({super.key, required this.store, this.existing, this.startPreset, this.draft});
 
   final SubscriptionStore store;
   final Subscription? existing;
+
+  /// Opens on this service's form, past the picker (a suggestion tapped).
+  final Preset? startPreset;
+
+  /// Read from a payment screenshot: opens filled in, to be checked.
+  final ReceiptGuess? draft;
 
   @override
   State<EditScreen> createState() => _EditScreenState();
@@ -50,6 +57,35 @@ class _EditScreenState extends State<EditScreen> {
     _active = s?.active ?? true;
     _presetId = s?.presetId;
     _picking = _isNew;
+    if (_isNew && widget.startPreset != null) {
+      _presetId = widget.startPreset!.id;
+      _name.text = widget.startPreset!.name;
+      _applyPlan(widget.startPreset!.plans.first);
+      _picking = false;
+    }
+    final g = widget.draft;
+    if (_isNew && g != null) {
+      _picking = false;
+      if (g.preset != null) {
+        _presetId = g.preset!.id;
+        _name.text = g.preset!.name;
+        final plan = g.preset!.plans.where((p) => p.name == g.planName).firstOrNull ?? g.preset!.plans.first;
+        _applyPlan(plan);
+      }
+      if (g.planName != null) _plan.text = g.planName!;
+      if (g.amount != null) _price.text = _priceText(g.amount!);
+      if (g.cycle != null) _cycle = g.cycle!;
+      if (g.date != null) {
+        // A payment date: the renewal is one cycle on. Either way the next
+        // renewal from today is shown.
+        final first = g.dateIsRenewal
+            ? g.date!
+            : (_cycle == BillingCycle.weekly
+                ? g.date!.add(const Duration(days: 7))
+                : addMonths(g.date!, _cycle.months));
+        _anchor = Subscription(id: '', name: '', price: 0, cycle: _cycle, anchor: first).nextRenewal(today);
+      }
+    }
   }
 
   @override
@@ -179,6 +215,18 @@ class _EditScreenState extends State<EditScreen> {
     return Form(
       key: _form,
       child: ListView(key: const ValueKey('form-list'), padding: const EdgeInsets.all(16), children: [
+        if (widget.draft != null && _isNew) ...[
+          Card(
+            key: const ValueKey('draft-note'),
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: const ListTile(
+              leading: Icon(Icons.document_scanner_outlined),
+              title: Text('Filled in from your screenshot'),
+              subtitle: Text('Check the service, price and date before adding.'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         TextFormField(
           key: const ValueKey('name'),
           controller: _name,

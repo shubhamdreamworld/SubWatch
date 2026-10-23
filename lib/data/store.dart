@@ -7,15 +7,45 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/subscription.dart';
+import 'presets.dart';
 
 class SubscriptionStore extends ChangeNotifier {
   SubscriptionStore({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   static const String _key = 'subwatch.subscriptions.v1';
+  static const String _dismissedKey = 'subwatch.suggestions.dismissed.v1';
 
   final DateTime Function() _clock;
   final List<Subscription> _items = [];
   bool _loaded = false;
+
+  /// Android packages of the ready-made services found on this phone.
+  Set<String> _installed = {};
+
+  /// Ready-made services the person said "not mine" to.
+  Set<String> _dismissed = {};
+
+  /// Installed services not yet added and not dismissed: one tap each.
+  List<Preset> get suggestions => [
+        for (final p in kPresets)
+          if (p.androidPackage != null &&
+              _installed.contains(p.androidPackage) &&
+              !_dismissed.contains(p.id) &&
+              !_items.any((s) => s.presetId == p.id))
+            p,
+      ];
+
+  void setInstalled(Set<String> packages) {
+    _installed = {...packages};
+    notifyListeners();
+  }
+
+  Future<void> dismissSuggestion(String presetId) async {
+    _dismissed = {..._dismissed, presetId};
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_dismissedKey, _dismissed.toList()..sort());
+  }
 
   bool get loaded => _loaded;
   DateTime get today => dayOf(_clock());
@@ -63,6 +93,7 @@ class SubscriptionStore extends ChangeNotifier {
         // A corrupt store starts empty rather than crashing the app.
       }
     }
+    _dismissed = {...?prefs.getStringList(_dismissedKey)};
     _loaded = true;
     notifyListeners();
   }

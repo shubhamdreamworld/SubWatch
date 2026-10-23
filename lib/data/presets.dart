@@ -24,7 +24,22 @@ class Preset {
     required this.plans,
     this.searchUrl,
     this.category = 'Streaming',
+    this.androidPackage,
+    this.keywords = const [],
+    this.installHint,
   });
+
+  /// The service's Android app, to notice it is installed. Must also be
+  /// listed in AndroidManifest.xml `<queries>`, or Android hides it.
+  final String? androidPackage;
+
+  /// Words on a receipt or a payment screen that name this service,
+  /// lower case.
+  final List<String> keywords;
+
+  /// Said when the app is installed but may not be paid for ("YouTube is
+  /// installed — do you pay for Premium?").
+  final String? installHint;
 
   final String id;
   final String name;
@@ -43,6 +58,8 @@ const List<Preset> kPresets = [
   Preset(
     id: 'netflix',
     name: 'Netflix',
+    androidPackage: 'com.netflix.mediaclient',
+    keywords: ['netflix'],
     color: 0xFFE50914,
     searchUrl: 'https://www.netflix.com/search?q={q}',
     plans: [
@@ -55,6 +72,8 @@ const List<Preset> kPresets = [
   Preset(
     id: 'prime',
     name: 'Prime Video',
+    androidPackage: 'com.amazon.avod.thirdpartyclient',
+    keywords: ['prime video', 'amazon prime', 'primevideo'],
     color: 0xFF00A8E1,
     searchUrl: 'https://www.primevideo.com/search/?phrase={q}',
     plans: [
@@ -65,6 +84,8 @@ const List<Preset> kPresets = [
   Preset(
     id: 'jiohotstar',
     name: 'JioHotstar',
+    androidPackage: 'in.startv.hotstar',
+    keywords: ['jiohotstar', 'hotstar', 'jio hotstar'],
     color: 0xFF1F2A8A,
     searchUrl: 'https://www.hotstar.com/in/explore?search_query={q}',
     plans: [
@@ -78,6 +99,9 @@ const List<Preset> kPresets = [
   Preset(
     id: 'youtube_premium',
     name: 'YouTube Premium',
+    androidPackage: 'com.google.android.youtube',
+    keywords: ['youtube premium', 'youtube music premium'],
+    installHint: 'YouTube is installed. Do you pay for Premium?',
     color: 0xFFFF0000,
     searchUrl: 'https://www.youtube.com/results?search_query={q}',
     plans: [
@@ -88,6 +112,8 @@ const List<Preset> kPresets = [
   Preset(
     id: 'airtel_xstream',
     name: 'Airtel Xstream Play',
+    androidPackage: 'tv.accedo.airtel.wynk',
+    keywords: ['xstream'],
     color: 0xFFE40000,
     plans: [
       PresetPlan('Monthly', 149, BillingCycle.monthly),
@@ -96,6 +122,8 @@ const List<Preset> kPresets = [
   Preset(
     id: 'google_one',
     name: 'Google One',
+    androidPackage: 'com.google.android.apps.subscriptions.red',
+    keywords: ['google one'],
     color: 0xFF1A73E8,
     category: 'Cloud storage',
     plans: [
@@ -106,6 +134,9 @@ const List<Preset> kPresets = [
   Preset(
     id: 'chatgpt',
     name: 'ChatGPT Plus',
+    androidPackage: 'com.openai.chatgpt',
+    keywords: ['chatgpt', 'openai'],
+    installHint: 'ChatGPT is installed. Do you pay for Plus?',
     color: 0xFF10A37F,
     category: 'Apps',
     plans: [
