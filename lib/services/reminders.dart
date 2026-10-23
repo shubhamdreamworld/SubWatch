@@ -14,6 +14,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/strings.dart';
 import '../models/subscription.dart';
 import '../util/format.dart';
 
@@ -40,13 +41,16 @@ List<PlannedReminder> planReminders(List<Subscription> subs, DateTime now) {
       final day = renewal.subtract(Duration(days: s.remindDaysBefore));
       final at = DateTime(day.year, day.month, day.day, kReminderHour);
       if (at.isAfter(now)) {
-        final when = s.remindDaysBefore == 1 ? 'tomorrow' : 'in ${s.remindDaysBefore} days';
+        final when = inDaysText(s.remindDaysBefore).toLowerCase();
+        // The first charge after a free trial is the one people forget.
+        final trialEnd = s.trialEndsOn != null && dayOf(s.trialEndsOn!) == renewal;
+        final args = {'name': s.name, 'when': when, 'amount': rupees(s.price), 'date': ddmmyyyy(renewal)};
         out.add(PlannedReminder(
           // Stable per subscription and renewal: 32 slots each.
           id: (_stableHash(s.id) % 60000) * 32 + n,
           at: at,
-          title: '${s.name} renews $when',
-          body: '${rupees(s.price)} on ${ddmmyyyy(renewal)}. Cancel in the ${s.name} app if you no longer need it.',
+          title: tp(trialEnd ? 'rem_trial_title' : 'rem_title', args),
+          body: tp(trialEnd ? 'rem_trial_body' : 'rem_body', args),
         ));
       }
       // The renewal after this one.
@@ -73,13 +77,13 @@ class Reminders {
 
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  static const AndroidNotificationDetails _android = AndroidNotificationDetails(
-    'renewals',
-    'Renewal reminders',
-    channelDescription: 'Before a subscription renews',
-    importance: Importance.defaultImportance,
-    priority: Priority.defaultPriority,
-  );
+  static AndroidNotificationDetails get _android => AndroidNotificationDetails(
+        'renewals',
+        t('rem_channel'),
+        channelDescription: t('rem_channel_body'),
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+      );
 
   Future<void> init() async {
     if (!supported || _ready) return;
@@ -114,7 +118,7 @@ class Reminders {
       await _plugin.zonedSchedule(
         id: r.id,
         scheduledDate: tz.TZDateTime.from(r.at, tz.local),
-        notificationDetails: const NotificationDetails(android: _android),
+        notificationDetails: NotificationDetails(android: _android),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: r.title,
         body: r.body,

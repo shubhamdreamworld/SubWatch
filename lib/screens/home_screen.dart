@@ -5,8 +5,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data/presets.dart';
 import '../data/store.dart';
+import '../l10n/strings.dart';
 import '../models/subscription.dart';
 import '../platform/device.dart';
+import '../services/auto_detect.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_reader.dart';
 import '../util/format.dart';
@@ -75,9 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() => _reading = false);
     if (guess.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No service, price or date found in that picture. Add it by hand instead.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('scan_nothing'))));
       return;
     }
     await _open(draft: guess);
@@ -86,18 +86,19 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: store,
+      listenable: Listenable.merge([store, Lang.current]),
       builder: (context, _) {
         final items = store.items;
         final suggestions = store.suggestions;
+        final events = store.events;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('SubWatch'),
+            title: Text(t('app_name')),
             actions: [
               if (ReceiptReader.supported || widget.readReceipt != null)
                 IconButton(
                   key: const ValueKey('scan'),
-                  tooltip: 'Read a payment screenshot',
+                  tooltip: t('scan_tooltip'),
                   icon: _reading
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.document_scanner_outlined),
@@ -109,15 +110,19 @@ class _HomeScreenState extends State<HomeScreen> {
             key: const ValueKey('add'),
             onPressed: () => _open(),
             icon: const Icon(Icons.add),
-            label: const Text('Add subscription'),
+            label: Text(t('add_subscription')),
           ),
           body: !store.loaded
               ? const Center(child: CircularProgressIndicator())
-              : items.isEmpty && suggestions.isEmpty
+              : items.isEmpty && suggestions.isEmpty && events.isEmpty
                   ? const _Empty()
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                       children: [
+                        if (events.isNotEmpty) ...[
+                          _Detected(store: store, events: events),
+                          const SizedBox(height: 16),
+                        ],
                         if (suggestions.isNotEmpty) ...[
                           _Suggestions(
                             presets: suggestions,
@@ -133,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                         if (items.isNotEmpty) ...[
                           const SizedBox(height: 20),
-                          Text('Your subscriptions', style: Theme.of(context).textTheme.titleMedium),
+                          Text(t('your_subscriptions'), style: Theme.of(context).textTheme.titleMedium),
                           const SizedBox(height: 8),
                         ],
                         for (final s in items)
@@ -159,57 +164,56 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final tt = Theme.of(context).textTheme;
     final body = Column(mainAxisSize: MainAxisSize.min, children: [
       if (!compact) ...[
         Icon(Icons.subscriptions_outlined, size: 64, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 16),
       ],
-      Text('No subscriptions yet', style: t.titleLarge),
+      Text(t('empty_title'), style: tt.titleLarge),
       const SizedBox(height: 8),
-      Text(
-        'Add Netflix, Prime Video, JioHotstar or any other plan you pay for, or read it from a payment '
-        'screenshot. SubWatch shows what you spend and reminds you before each renewal.',
-        textAlign: TextAlign.center,
-        style: t.bodyMedium,
-      ),
+      Text(t('empty_body'), textAlign: TextAlign.center, style: tt.bodyMedium),
     ]);
-    return compact ? Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: body) : Center(child: Padding(padding: const EdgeInsets.all(32), child: body));
+    return compact
+        ? Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: body)
+        : Center(child: Padding(padding: const EdgeInsets.all(32), child: body));
   }
 }
 
-/// "Found on this phone": installed services, one tap to add, or "not mine".
-class _Suggestions extends StatelessWidget {
-  const _Suggestions({required this.presets, required this.onAdd, required this.onDismiss});
-
-  final List<Preset> presets;
-  final void Function(Preset) onAdd;
-  final void Function(Preset) onDismiss;
+/// What automatic detection did lately, each with Undo.
+class _Detected extends StatelessWidget {
+  const _Detected({required this.store, required this.events});
+  final SubscriptionStore store;
+  final List<DetectEvent> events;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final shown = events.take(5).toList();
     return Card(
-      key: const ValueKey('suggestions'),
+      key: const ValueKey('detected'),
+      color: scheme.secondaryContainer,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Found on this phone', style: t.titleSmall),
-          Text('Tap one you pay for to add it.', style: t.bodySmall),
-          const SizedBox(height: 4),
-          for (final p in presets)
+          Row(children: [
+            Icon(Icons.auto_awesome, color: scheme.onSecondaryContainer, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t('detected_title'), style: Theme.of(context).textTheme.titleSmall)),
+            TextButton(key: const ValueKey('detected-ok'), onPressed: store.clearEvents, child: Text(t('detected_ok'))),
+          ]),
+          for (final e in shown)
             ListTile(
-              key: ValueKey('suggest-${p.id}'),
+              key: ValueKey('event-${e.subId}-${e.at.millisecondsSinceEpoch}'),
+              dense: true,
               contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(backgroundColor: Color(p.color), radius: 14),
-              title: Text(p.name),
-              subtitle: p.installHint == null ? null : Text(p.installHint!),
-              onTap: () => onAdd(p),
-              trailing: IconButton(
-                key: ValueKey('dismiss-${p.id}'),
-                tooltip: 'Not mine',
-                icon: const Icon(Icons.close),
-                onPressed: () => onDismiss(p),
+              title: Text(tp(e.kind == DecisionKind.added ? 'detected_added' : 'detected_updated',
+                  {'name': e.name, 'amount': rupees(e.amount)})),
+              subtitle: Text(tp('detected_when', {'date': ddmmyyyy(e.at), 'time': clock12(e.at)})),
+              trailing: TextButton(
+                key: ValueKey('undo-${e.subId}'),
+                onPressed: () => store.undo(e),
+                child: Text(t('undo')),
               ),
             ),
         ]),
@@ -225,32 +229,36 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
+    final tt = Theme.of(context).textTheme;
     final next = store.nextUp;
     return Card(
       color: scheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('You spend', style: t.labelLarge?.copyWith(color: scheme.onPrimaryContainer)),
+          Text(t('you_spend'), style: tt.labelLarge?.copyWith(color: scheme.onPrimaryContainer)),
           const SizedBox(height: 4),
           Text(
-            '${rupeesRounded(store.monthlyTotal)} a month',
+            tp('per_month', {'amount': rupeesRounded(store.monthlyTotal)}),
             key: const ValueKey('monthly-total'),
-            style: t.headlineMedium?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
+            style: tt.headlineMedium?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
           ),
           Text(
-            '${rupeesRounded(store.yearlyTotal)} a year · ${store.active.length} active',
+            tp('per_year_active', {'amount': rupeesRounded(store.yearlyTotal), 'n': '${store.active.length}'}),
             key: const ValueKey('yearly-total'),
-            style: t.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
+            style: tt.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
           ),
           if (next != null) ...[
             const Divider(height: 28),
             Text(
-              'Next: ${next.name} renews ${inDays(next.daysUntilRenewal(store.today)).toLowerCase()} '
-              '(${ddmmyyyy(next.nextRenewal(store.today))}) · ${rupees(next.price)}',
+              tp('next_line', {
+                'name': next.name,
+                'when': inDaysText(next.daysUntilRenewal(store.today)).toLowerCase(),
+                'date': ddmmyyyy(next.nextRenewal(store.today)),
+                'amount': rupees(next.price),
+              }),
               key: const ValueKey('next-up'),
-              style: t.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
+              style: tt.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
             ),
           ],
         ]),
@@ -273,9 +281,49 @@ class _DueSoon extends StatelessWidget {
       color: scheme.tertiaryContainer,
       child: ListTile(
         leading: Icon(Icons.notifications_active_outlined, color: scheme.onTertiaryContainer),
-        title: Text('${due.length} renewing soon · ${rupees(sum)}',
+        title: Text(tp('due_soon', {'n': '${due.length}', 'amount': rupees(sum)}),
             style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600)),
         subtitle: Text(due.map((s) => s.name).join(', '), style: TextStyle(color: scheme.onTertiaryContainer)),
+      ),
+    );
+  }
+}
+
+/// "Found on this phone": installed services, one tap to add, or "not mine".
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.presets, required this.onAdd, required this.onDismiss});
+
+  final List<Preset> presets;
+  final void Function(Preset) onAdd;
+  final void Function(Preset) onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Card(
+      key: const ValueKey('suggestions'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t('found_title'), style: tt.titleSmall),
+          Text(t('found_body'), style: tt.bodySmall),
+          const SizedBox(height: 4),
+          for (final p in presets)
+            ListTile(
+              key: ValueKey('suggest-${p.id}'),
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(backgroundColor: Color(p.color), radius: 14),
+              title: Text(p.name),
+              subtitle: p.installHint == null ? null : Text(tp('found_hint', {'name': p.name})),
+              onTap: () => onAdd(p),
+              trailing: IconButton(
+                key: ValueKey('dismiss-${p.id}'),
+                tooltip: t('not_mine'),
+                icon: const Icon(Icons.close),
+                onPressed: () => onDismiss(p),
+              ),
+            ),
+        ]),
       ),
     );
   }
@@ -293,9 +341,12 @@ class _SubscriptionTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = Color(s.colorValue ?? presetById(s.presetId)?.color ?? scheme.primary.toARGB32());
     final days = s.daysUntilRenewal(today);
+    final trial = s.inTrial(today);
     final subtitle = [
+      if (trial) t('badge_trial'),
       if (s.plan.isNotEmpty) s.plan,
-      '${rupees(s.price)} / ${s.cycle.per}',
+      '${rupees(s.price)} / ${t('per_${s.cycle.wire}')}',
+      if (s.source == SubSource.detected) t('badge_detected'),
     ].join(' · ');
     return Opacity(
       opacity: s.active ? 1 : 0.5,
@@ -314,15 +365,15 @@ class _SubscriptionTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(inDays(days),
+                    Text(trial ? t('trial_ends') : inDaysText(days),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: days <= s.remindDaysBefore ? scheme.error : null,
+                          color: trial || days <= s.remindDaysBefore ? scheme.error : null,
                         )),
                     Text(ddmmyyyy(s.nextRenewal(today)), style: Theme.of(context).textTheme.bodySmall),
                   ],
                 )
-              : const Text('Paused'),
+              : Text(t('paused')),
         ),
       ),
     );

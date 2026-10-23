@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../data/presets.dart';
 import '../data/store.dart';
+import '../l10n/strings.dart';
 import '../models/subscription.dart';
 import '../services/receipt_parser.dart';
 import '../util/format.dart';
@@ -34,6 +35,7 @@ class _EditScreenState extends State<EditScreen> {
   late DateTime _anchor;
   late int _remind;
   late bool _active;
+  late bool _trial;
   String? _presetId;
 
   /// A new subscription starts on the service picker.
@@ -55,6 +57,7 @@ class _EditScreenState extends State<EditScreen> {
     _anchor = s?.nextRenewal(today) ?? addMonths(today, 1);
     _remind = s?.remindDaysBefore ?? 3;
     _active = s?.active ?? true;
+    _trial = s?.inTrial(today) ?? false;
     _presetId = s?.presetId;
     _picking = _isNew;
     if (_isNew && widget.startPreset != null) {
@@ -78,11 +81,7 @@ class _EditScreenState extends State<EditScreen> {
       if (g.date != null) {
         // A payment date: the renewal is one cycle on. Either way the next
         // renewal from today is shown.
-        final first = g.dateIsRenewal
-            ? g.date!
-            : (_cycle == BillingCycle.weekly
-                ? g.date!.add(const Duration(days: 7))
-                : addMonths(g.date!, _cycle.months));
+        final first = g.dateIsRenewal ? g.date! : renewalAfterPayment(g.date!, _cycle);
         _anchor = Subscription(id: '', name: '', price: 0, cycle: _cycle, anchor: first).nextRenewal(today);
       }
     }
@@ -123,7 +122,7 @@ class _EditScreenState extends State<EditScreen> {
       initialDate: _anchor,
       firstDate: DateTime(today.year - 5),
       lastDate: DateTime(today.year + 5),
-      helpText: 'Next renewal date',
+      helpText: t(_trial ? 'trial_end_date' : 'next_renewal'),
     );
     if (d != null) setState(() => _anchor = dayOf(d));
   }
@@ -137,6 +136,7 @@ class _EditScreenState extends State<EditScreen> {
       name: _name.text.trim(),
       price: price,
       cycle: _cycle,
+      // A trial: the first charge is the trial's last day.
       anchor: _anchor,
       plan: _plan.text.trim(),
       presetId: _presetId,
@@ -144,6 +144,8 @@ class _EditScreenState extends State<EditScreen> {
       notes: _notes.text.trim(),
       active: _active,
       colorValue: widget.existing?.colorValue ?? preset?.color,
+      trialEndsOn: _trial ? _anchor : null,
+      source: widget.existing?.source ?? (widget.draft != null ? SubSource.screenshot : SubSource.manual),
     );
     await widget.store.upsert(s);
     if (mounted) Navigator.of(context).pop();
@@ -153,11 +155,11 @@ class _EditScreenState extends State<EditScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete ${widget.existing!.name}?'),
-        content: const Text('It is removed from SubWatch only. Cancel the plan itself in the service\'s own app.'),
+        title: Text(tp('delete_title', {'name': widget.existing!.name})),
+        content: Text(t('delete_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('keep'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('delete'))),
         ],
       ),
     );
@@ -171,12 +173,12 @@ class _EditScreenState extends State<EditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isNew ? 'Add subscription' : 'Edit subscription'),
+        title: Text(t(_isNew ? 'add_subscription' : 'edit_subscription')),
         actions: [
           if (!_isNew)
             IconButton(
               key: const ValueKey('delete'),
-              tooltip: 'Delete',
+              tooltip: t('delete'),
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),
@@ -188,9 +190,9 @@ class _EditScreenState extends State<EditScreen> {
 
   Widget _picker(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Choose a service', style: Theme.of(context).textTheme.titleMedium),
+      Text(t('choose_service'), style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 4),
-      Text('Prices as of $kPresetPricesAsOf — you can change them.', style: Theme.of(context).textTheme.bodySmall),
+      Text(tp('prices_as_of', {'when': kPresetPricesAsOf}), style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 12),
       Wrap(spacing: 10, runSpacing: 10, children: [
         for (final p in kPresets)
@@ -203,7 +205,7 @@ class _EditScreenState extends State<EditScreen> {
         ActionChip(
           key: const ValueKey('preset-other'),
           avatar: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Other'),
+          label: Text(t('other')),
           onPressed: () => _choosePreset(null),
         ),
       ]),
@@ -212,6 +214,7 @@ class _EditScreenState extends State<EditScreen> {
 
   Widget _formBody(BuildContext context) {
     final preset = presetById(_presetId);
+    final labels = Theme.of(context).textTheme.labelLarge;
     return Form(
       key: _form,
       child: ListView(key: const ValueKey('form-list'), padding: const EdgeInsets.all(16), children: [
@@ -219,10 +222,10 @@ class _EditScreenState extends State<EditScreen> {
           Card(
             key: const ValueKey('draft-note'),
             color: Theme.of(context).colorScheme.secondaryContainer,
-            child: const ListTile(
-              leading: Icon(Icons.document_scanner_outlined),
-              title: Text('Filled in from your screenshot'),
-              subtitle: Text('Check the service, price and date before adding.'),
+            child: ListTile(
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: Text(t('draft_title')),
+              subtitle: Text(t('draft_body')),
             ),
           ),
           const SizedBox(height: 12),
@@ -230,13 +233,13 @@ class _EditScreenState extends State<EditScreen> {
         TextFormField(
           key: const ValueKey('name'),
           controller: _name,
-          decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: t('name'), border: const OutlineInputBorder()),
           textCapitalization: TextCapitalization.words,
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Give it a name' : null,
+          validator: (v) => (v == null || v.trim().isEmpty) ? t('err_name') : null,
         ),
         if (preset != null && preset.plans.length > 1) ...[
           const SizedBox(height: 16),
-          Text('Plan', style: Theme.of(context).textTheme.labelLarge),
+          Text(t('plan'), style: labels),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final pl in preset.plans)
@@ -251,7 +254,7 @@ class _EditScreenState extends State<EditScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _plan,
-            decoration: const InputDecoration(labelText: 'Plan (optional)', border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: t('plan_optional'), border: const OutlineInputBorder()),
           ),
         ],
         const SizedBox(height: 16),
@@ -262,11 +265,11 @@ class _EditScreenState extends State<EditScreen> {
               controller: _price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-              decoration: const InputDecoration(labelText: 'Price', prefixText: '₹ ', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: t('price'), prefixText: '₹ ', border: const OutlineInputBorder()),
               validator: (v) {
                 final p = double.tryParse((v ?? '').trim());
-                if (p == null) return 'Enter the price';
-                if (p <= 0 || p > 1000000) return 'Check the price';
+                if (p == null) return t('err_price');
+                if (p <= 0 || p > 1000000) return t('err_price_check');
                 return null;
               },
             ),
@@ -276,30 +279,43 @@ class _EditScreenState extends State<EditScreen> {
             child: DropdownButtonFormField<BillingCycle>(
               key: const ValueKey('cycle'),
               initialValue: _cycle,
-              decoration: const InputDecoration(labelText: 'Billed', border: OutlineInputBorder()),
-              items: [for (final c in BillingCycle.values) DropdownMenuItem(value: c, child: Text(c.label))],
+              decoration: InputDecoration(labelText: t('billed'), border: const OutlineInputBorder()),
+              items: [for (final c in BillingCycle.values) DropdownMenuItem(value: c, child: Text(t('cycle_${c.wire}')))],
               onChanged: (c) => setState(() => _cycle = c ?? _cycle),
             ),
           ),
         ]),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          key: const ValueKey('trial'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(t('is_trial')),
+          subtitle: Text(t('is_trial_body')),
+          value: _trial,
+          onChanged: (v) => setState(() {
+            _trial = v;
+            // A trial usually ends within a month; the first charge then.
+            if (v && _anchor.isAfter(addMonths(widget.store.today, 1))) _anchor = widget.store.today.add(const Duration(days: 7));
+            if (v && _remind == 0) _remind = 1;
+          }),
+        ),
         ListTile(
           key: const ValueKey('date'),
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_outlined),
-          title: const Text('Next renewal'),
+          title: Text(t(_trial ? 'trial_end_date' : 'next_renewal')),
           subtitle: Text(ddmmyyyy(_anchor)),
           trailing: const Icon(Icons.edit_calendar_outlined),
           onTap: _pickDate,
         ),
         const SizedBox(height: 8),
-        Text('Remind me', style: Theme.of(context).textTheme.labelLarge),
+        Text(t('remind_me'), style: labels),
         const SizedBox(height: 6),
         Wrap(spacing: 8, children: [
           for (final d in const [0, 1, 3, 7])
             ChoiceChip(
               key: ValueKey('remind-$d'),
-              label: Text(d == 0 ? 'Never' : d == 1 ? '1 day before' : '$d days before'),
+              label: Text(d == 0 ? t('remind_never') : (d == 1 ? t('remind_1') : tp('remind_n', {'n': '$d'}))),
               selected: _remind == d,
               onSelected: (_) => setState(() => _remind = d),
             ),
@@ -308,14 +324,14 @@ class _EditScreenState extends State<EditScreen> {
         TextFormField(
           controller: _notes,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Notes (optional)', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: t('notes_optional'), border: const OutlineInputBorder()),
         ),
         if (!_isNew)
           SwitchListTile(
             key: const ValueKey('active'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Active'),
-            subtitle: const Text('Turn off when paused or cancelled; it stops counting in your totals.'),
+            title: Text(t('active')),
+            subtitle: Text(t('active_body')),
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),
@@ -324,7 +340,7 @@ class _EditScreenState extends State<EditScreen> {
           key: const ValueKey('save'),
           onPressed: _save,
           icon: const Icon(Icons.check),
-          label: Text(_isNew ? 'Add' : 'Save'),
+          label: Text(t(_isNew ? 'add' : 'save')),
         ),
       ]),
     );

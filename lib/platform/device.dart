@@ -40,6 +40,39 @@ class Device {
     }
   }
 
+  /// Whether SubWatch has Android's "Notification access" (automatic
+  /// detection). False off Android.
+  Future<bool> notificationAccess() async {
+    if (!_android) return false;
+    try {
+      return await _channel.invokeMethod<bool>('notificationAccess') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens Android's Notification access settings page.
+  Future<bool> openNotificationAccess() async {
+    if (!_android) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openNotificationAccess') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The payment notifications kept since the last call (then forgotten on
+  /// the Android side).
+  Future<List<Map<Object?, Object?>>> takeDetected() async {
+    if (!_android) return const [];
+    try {
+      final got = await _channel.invokeListMethod<Object?>('takeDetected');
+      return [for (final e in got ?? const []) if (e is Map) e];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// An image shared to SubWatch that opened it, once; null when none.
   Future<String?> takeSharedImage() async {
     if (!_android) return null;

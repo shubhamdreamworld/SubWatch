@@ -42,6 +42,24 @@ enum BillingCycle {
       };
 }
 
+/// Where a subscription came from.
+enum SubSource {
+  manual('manual'),
+  screenshot('screenshot'),
+
+  /// Added or updated from a payment notification, automatically.
+  detected('detected');
+
+  const SubSource(this.wire);
+  final String wire;
+  static SubSource parse(Object? v) => values.firstWhere((s) => s.wire == v, orElse: () => manual);
+}
+
+/// The first renewal after a payment made on [paidOn]: one cycle on.
+DateTime renewalAfterPayment(DateTime paidOn, BillingCycle cycle) => cycle == BillingCycle.weekly
+    ? dayOf(paidOn).add(const Duration(days: 7))
+    : addMonths(dayOf(paidOn), cycle.months);
+
 /// A calendar day: midnight, local, no time of day.
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -68,7 +86,19 @@ class Subscription {
     this.notes = '',
     this.active = true,
     this.colorValue,
+    this.trialEndsOn,
+    this.source = SubSource.manual,
   });
+
+  /// A free trial: the first charge falls on this day (which is also the
+  /// [anchor]). Null for a plan already being paid for.
+  final DateTime? trialEndsOn;
+
+  /// How it got into SubWatch.
+  final SubSource source;
+
+  /// Still inside the free trial on [today].
+  bool inTrial(DateTime today) => trialEndsOn != null && !dayOf(today).isAfter(dayOf(trialEndsOn!));
 
   final String id;
   final String name;
@@ -143,8 +173,13 @@ class Subscription {
     String? notes,
     bool? active,
     int? colorValue,
+    DateTime? trialEndsOn,
+    bool clearTrial = false,
+    SubSource? source,
   }) =>
       Subscription(
+        trialEndsOn: clearTrial ? null : (trialEndsOn ?? this.trialEndsOn),
+        source: source ?? this.source,
         id: id,
         name: name ?? this.name,
         price: price ?? this.price,
@@ -172,7 +207,12 @@ class Subscription {
         'notes': notes,
         'active': active,
         if (colorValue != null) 'color': colorValue,
+        if (trialEndsOn != null) 'trialEndsOn': _ymd(trialEndsOn!),
+        'source': source.wire,
       };
+
+  static String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   static Subscription? fromJson(Map<String, Object?> m) {
     final id = m['id'];
@@ -194,6 +234,8 @@ class Subscription {
       notes: m['notes'] is String ? m['notes'] as String : '',
       active: m['active'] != false,
       colorValue: m['color'] is int ? m['color'] as int : null,
+      trialEndsOn: m['trialEndsOn'] == null ? null : DateTime.tryParse('${m['trialEndsOn']}'),
+      source: SubSource.parse(m['source']),
     );
   }
 }

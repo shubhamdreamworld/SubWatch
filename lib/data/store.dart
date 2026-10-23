@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/subscription.dart';
+import '../services/auto_detect.dart';
+import '../services/backup.dart';
 import 'presets.dart';
 
 class SubscriptionStore extends ChangeNotifier {
@@ -94,6 +96,7 @@ class SubscriptionStore extends ChangeNotifier {
       }
     }
     _dismissed = {...?prefs.getStringList(_dismissedKey)};
+    await loadDetection();
     _loaded = true;
     notifyListeners();
   }
@@ -120,6 +123,174 @@ class SubscriptionStore extends ChangeNotifier {
     await _save();
   }
 
-  /// A new id: time-based, unique on one phone.
-  String newId() => 's${DateTime.now().microsecondsSinceEpoch}';
+  int _idSeq = 0;
+
+  /// A new id: time-based, unique on one phone even within one batch.
+  String newId() => 's${DateTime.now().microsecondsSinceEpoch}_${_idSeq++}';
+
+  Set<String> get dismissed => {..._dismissed};
+
+  // ── backup ────────────────────────────────────────────────────────────
+
+  /// Replaces everything with a backup's contents.
+  Future<void> restore(BackupContents b) async {
+    _items
+      ..clear()
+      ..addAll(b.subscriptions);
+    _dismissed = {...b.dismissed};
+    notifyListeners();
+    await _save();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_dismissedKey, _dismissed.toList()..sort());
+  }
+
+  // ── automatic detection ───────────────────────────────────────────────
+
+  static const String _eventsKey = 'subwatch.detect.events.v1';
+  static const String _pastKey = 'subwatch.detect.past.v1';
+  static const String _autoKey = 'subwatch.detect.on.v1';
+
+  final List<DetectEvent> _events = [];
+  final List<PastPayment> _past = [];
+  bool _autoOn = false;
+
+  /// What detection did lately, newest first (for the card with Undo).
+  List<DetectEvent> get events => List.unmodifiable(_events);
+
+  /// The person turned automatic detection on (the Android permission is
+  /// separate and checked by the Settings screen).
+  bool get autoDetect => _autoOn;
+
+  Future<void> setAutoDetect(bool on) async {
+    _autoOn = on;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoKey, on);
+  }
+
+  Future<void> loadDetection() async {
+    final prefs = await SharedPreferences.getInstance();
+    _autoOn = prefs.getBool(_autoKey) ?? false;
+    _events
+      ..clear()
+      ..addAll([
+        for (final e in _decodeList(prefs.getString(_eventsKey))) ?DetectEvent.fromJson(e),
+      ]);
+    _past
+      ..clear()
+      ..addAll([
+        for (final e in _decodeList(prefs.getString(_pastKey))) ?PastPayment.fromJson(e),
+      ]);
+  }
+
+  static List<Object?> _decodeList(String? raw) {
+    if (raw == null) return const [];
+    try {
+      final v = jsonDecode(raw);
+      return v is List ? v : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Applies the payments in [seen]; returns how many subscriptions were
+  /// added or updated.
+  Future<int> applyDetected(List<SeenNotification> seen) async {
+    var changed = 0;
+    for (final n in seen) {
+      final p = readPayment(n);
+      if (p == null) continue;
+      final d = decide(p, _items, _past, newId: newId);
+      switch (d.kind) {
+        case DecisionKind.added:
+          _items.add(d.after!);
+          _events.insert(0, DetectEvent(at: n.at, kind: d.kind, subId: d.after!.id, name: d.after!.name, amount: p.amount));
+          changed++;
+        case DecisionKind.updated:
+          final i = _items.indexWhere((x) => x.id == d.before!.id);
+          if (i >= 0) _items[i] = d.after!;
+          _events.insert(0, DetectEvent(at: n.at, kind: d.kind, subId: d.after!.id, name: d.after!.name, amount: p.amount, before: d.before));
+          changed++;
+        case DecisionKind.remembered:
+          _past.add(PastPayment(p.merchantKey, p.amount, p.paidOn, p.merchant ?? ''));
+        case DecisionKind.ignored:
+          break;
+      }
+    }
+    // Keep the logs small: 30 events, a year and a bit of payments.
+    if (_events.length > 30) _events.removeRange(30, _events.length);
+    final cutoff = today.subtract(const Duration(days: 400));
+    _past.removeWhere((x) => x.on.isBefore(cutoff));
+    if (_past.length > 300) _past.removeRange(0, _past.length - 300);
+    notifyListeners();
+    await _save();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_eventsKey, jsonEncode([for (final e in _events) e.toJson()]));
+    await prefs.setString(_pastKey, jsonEncode([for (final x in _past) x.toJson()]));
+    return changed;
+  }
+
+  /// Undoes one automatic change: an added subscription goes, an updated one
+  /// is put back as it was.
+  Future<void> undo(DetectEvent e) async {
+    if (e.kind == DecisionKind.added) {
+      _items.removeWhere((x) => x.id == e.subId);
+    } else if (e.before != null) {
+      final i = _items.indexWhere((x) => x.id == e.subId);
+      if (i >= 0) _items[i] = e.before!;
+    }
+    _events.remove(e);
+    notifyListeners();
+    await _save();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_eventsKey, jsonEncode([for (final x in _events) x.toJson()]));
+  }
+
+  /// Hides the detection card's events without undoing them.
+  Future<void> clearEvents() async {
+    _events.clear();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_eventsKey);
+  }
+}
+
+/// One automatic change, for the "Detected automatically" card.
+class DetectEvent {
+  const DetectEvent({required this.at, required this.kind, required this.subId, required this.name, required this.amount, this.before});
+
+  final DateTime at;
+  final DecisionKind kind;
+  final String subId;
+  final String name;
+  final double amount;
+
+  /// The subscription before an update, to put it back.
+  final Subscription? before;
+
+  Map<String, Object?> toJson() => {
+        'at': at.millisecondsSinceEpoch,
+        'kind': kind.name,
+        'subId': subId,
+        'name': name,
+        'amount': amount,
+        if (before != null) 'before': before!.toJson(),
+      };
+
+  static DetectEvent? fromJson(Object? o) {
+    if (o is! Map) return null;
+    final at = o['at'], kind = o['kind'], subId = o['subId'], name = o['name'], amount = o['amount'];
+    if (at is! int || kind is! String || subId is! String || name is! String || amount is! num) return null;
+    final k = DecisionKind.values.where((x) => x.name == kind).firstOrNull;
+    if (k == null) return null;
+    final b = o['before'];
+    return DetectEvent(
+      at: DateTime.fromMillisecondsSinceEpoch(at),
+      kind: k,
+      subId: subId,
+      name: name,
+      amount: amount.toDouble(),
+      before: b is Map ? Subscription.fromJson(Map<String, Object?>.from(b)) : null,
+    );
+  }
 }

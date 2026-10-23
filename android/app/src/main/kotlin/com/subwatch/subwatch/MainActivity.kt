@@ -4,6 +4,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -33,6 +35,19 @@ class MainActivity : FlutterActivity() {
                         result.success(pendingShare)
                         pendingShare = null
                     }
+                    // Automatic detection (PaymentListener.kt).
+                    "notificationAccess" -> result.success(
+                        NotificationManagerCompat.getEnabledListenerPackages(this@MainActivity).contains(packageName),
+                    )
+                    "openNotificationAccess" -> {
+                        try {
+                            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "takeDetected" -> result.success(PaymentListener.take(this@MainActivity))
                     else -> result.notImplemented()
                 }
             }
