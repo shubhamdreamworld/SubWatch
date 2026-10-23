@@ -1,0 +1,284 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/presets.dart';
+import '../data/store.dart';
+import '../models/subscription.dart';
+import '../util/format.dart';
+
+/// Add a subscription (pick a ready-made service, or "Other") or edit one.
+class EditScreen extends StatefulWidget {
+  const EditScreen({super.key, required this.store, this.existing});
+
+  final SubscriptionStore store;
+  final Subscription? existing;
+
+  @override
+  State<EditScreen> createState() => _EditScreenState();
+}
+
+class _EditScreenState extends State<EditScreen> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _price;
+  late final TextEditingController _plan;
+  late final TextEditingController _notes;
+  late BillingCycle _cycle;
+  late DateTime _anchor;
+  late int _remind;
+  late bool _active;
+  String? _presetId;
+
+  /// A new subscription starts on the service picker.
+  late bool _picking;
+
+  bool get _isNew => widget.existing == null;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.existing;
+    final today = widget.store.today;
+    _name = TextEditingController(text: s?.name ?? '');
+    _price = TextEditingController(text: s == null ? '' : _priceText(s.price));
+    _plan = TextEditingController(text: s?.plan ?? '');
+    _notes = TextEditingController(text: s?.notes ?? '');
+    _cycle = s?.cycle ?? BillingCycle.monthly;
+    // An existing one shows its next renewal, the date the person thinks in.
+    _anchor = s?.nextRenewal(today) ?? addMonths(today, 1);
+    _remind = s?.remindDaysBefore ?? 3;
+    _active = s?.active ?? true;
+    _presetId = s?.presetId;
+    _picking = _isNew;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    _plan.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  static String _priceText(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
+
+  void _choosePreset(Preset? p) {
+    setState(() {
+      _picking = false;
+      _presetId = p?.id;
+      if (p != null) {
+        _name.text = p.name;
+        _applyPlan(p.plans.first);
+      }
+    });
+  }
+
+  void _applyPlan(PresetPlan plan) {
+    _plan.text = plan.name;
+    _price.text = _priceText(plan.price);
+    _cycle = plan.cycle;
+  }
+
+  Future<void> _pickDate() async {
+    final today = widget.store.today;
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _anchor,
+      firstDate: DateTime(today.year - 5),
+      lastDate: DateTime(today.year + 5),
+      helpText: 'Next renewal date',
+    );
+    if (d != null) setState(() => _anchor = dayOf(d));
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    final price = double.parse(_price.text.trim());
+    final preset = presetById(_presetId);
+    final s = Subscription(
+      id: widget.existing?.id ?? widget.store.newId(),
+      name: _name.text.trim(),
+      price: price,
+      cycle: _cycle,
+      anchor: _anchor,
+      plan: _plan.text.trim(),
+      presetId: _presetId,
+      remindDaysBefore: _remind,
+      notes: _notes.text.trim(),
+      active: _active,
+      colorValue: widget.existing?.colorValue ?? preset?.color,
+    );
+    await widget.store.upsert(s);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete ${widget.existing!.name}?'),
+        content: const Text('It is removed from SubWatch only. Cancel the plan itself in the service\'s own app.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes == true) {
+      await widget.store.remove(widget.existing!.id);
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isNew ? 'Add subscription' : 'Edit subscription'),
+        actions: [
+          if (!_isNew)
+            IconButton(
+              key: const ValueKey('delete'),
+              tooltip: 'Delete',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _delete,
+            ),
+        ],
+      ),
+      body: _picking ? _picker(context) : _formBody(context),
+    );
+  }
+
+  Widget _picker(BuildContext context) {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text('Choose a service', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 4),
+      Text('Prices as of $kPresetPricesAsOf — you can change them.', style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 12),
+      Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final p in kPresets)
+          ActionChip(
+            key: ValueKey('preset-${p.id}'),
+            avatar: CircleAvatar(backgroundColor: Color(p.color), radius: 8),
+            label: Text(p.name),
+            onPressed: () => _choosePreset(p),
+          ),
+        ActionChip(
+          key: const ValueKey('preset-other'),
+          avatar: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('Other'),
+          onPressed: () => _choosePreset(null),
+        ),
+      ]),
+    ]);
+  }
+
+  Widget _formBody(BuildContext context) {
+    final preset = presetById(_presetId);
+    return Form(
+      key: _form,
+      child: ListView(key: const ValueKey('form-list'), padding: const EdgeInsets.all(16), children: [
+        TextFormField(
+          key: const ValueKey('name'),
+          controller: _name,
+          decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder()),
+          textCapitalization: TextCapitalization.words,
+          validator: (v) => (v == null || v.trim().isEmpty) ? 'Give it a name' : null,
+        ),
+        if (preset != null && preset.plans.length > 1) ...[
+          const SizedBox(height: 16),
+          Text('Plan', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final pl in preset.plans)
+              ChoiceChip(
+                key: ValueKey('plan-${pl.name}'),
+                label: Text('${pl.name} · ${rupees(pl.price)}'),
+                selected: _plan.text == pl.name,
+                onSelected: (_) => setState(() => _applyPlan(pl)),
+              ),
+          ]),
+        ] else ...[
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _plan,
+            decoration: const InputDecoration(labelText: 'Plan (optional)', border: OutlineInputBorder()),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: TextFormField(
+              key: const ValueKey('price'),
+              controller: _price,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+              decoration: const InputDecoration(labelText: 'Price', prefixText: '₹ ', border: OutlineInputBorder()),
+              validator: (v) {
+                final p = double.tryParse((v ?? '').trim());
+                if (p == null) return 'Enter the price';
+                if (p <= 0 || p > 1000000) return 'Check the price';
+                return null;
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: DropdownButtonFormField<BillingCycle>(
+              key: const ValueKey('cycle'),
+              initialValue: _cycle,
+              decoration: const InputDecoration(labelText: 'Billed', border: OutlineInputBorder()),
+              items: [for (final c in BillingCycle.values) DropdownMenuItem(value: c, child: Text(c.label))],
+              onChanged: (c) => setState(() => _cycle = c ?? _cycle),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        ListTile(
+          key: const ValueKey('date'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.event_outlined),
+          title: const Text('Next renewal'),
+          subtitle: Text(ddmmyyyy(_anchor)),
+          trailing: const Icon(Icons.edit_calendar_outlined),
+          onTap: _pickDate,
+        ),
+        const SizedBox(height: 8),
+        Text('Remind me', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, children: [
+          for (final d in const [0, 1, 3, 7])
+            ChoiceChip(
+              key: ValueKey('remind-$d'),
+              label: Text(d == 0 ? 'Never' : d == 1 ? '1 day before' : '$d days before'),
+              selected: _remind == d,
+              onSelected: (_) => setState(() => _remind = d),
+            ),
+        ]),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _notes,
+          maxLines: 2,
+          decoration: const InputDecoration(labelText: 'Notes (optional)', border: OutlineInputBorder()),
+        ),
+        if (!_isNew)
+          SwitchListTile(
+            key: const ValueKey('active'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Active'),
+            subtitle: const Text('Turn off when paused or cancelled; it stops counting in your totals.'),
+            value: _active,
+            onChanged: (v) => setState(() => _active = v),
+          ),
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          key: const ValueKey('save'),
+          onPressed: _save,
+          icon: const Icon(Icons.check),
+          label: Text(_isNew ? 'Add' : 'Save'),
+        ),
+      ]),
+    );
+  }
+}
