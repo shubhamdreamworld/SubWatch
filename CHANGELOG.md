@@ -2,6 +2,7 @@
 
 ## 1.0.1 (build 3) — 30 October 2026
 
+- **This version is signed with a new key: uninstall the previous version before installing (your data is not kept).**
 - The home-screen widget speaks Hindi and Punjabi too: its own words ("This month", "Add your
   subscriptions", "SubWatch") now come from `res/values-hi` and `res/values-pa`, so a phone set
   to हिन्दी or ਪੰਜਾਬੀ sees them before the app has written the first figures.

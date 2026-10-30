@@ -88,9 +88,11 @@ flutter build apk --release --split-per-abi   # one APK per CPU (about a third o
 ```
 
 Release signing: `android/key.properties` (storeFile, storePassword, keyAlias, keyPassword)
-with the Play upload keystore, both git-ignored and kept only on the owner's machine. Without
-them the release build is signed with the **debug** key: fine to install and test, not accepted
-by the Play Store and not installable over a properly signed build.
+with the keystore `android/keystore/subwatch-release.jks`, both git-ignored and kept only on the
+owner's machine (back them up off the PC). Without them the release build is signed with the
+**debug** key: fine to install and test, not accepted by the Play Store and not installable over
+a properly signed build. The key was created anew on 30 October 2026 for 1.0.1.
+**This version is signed with a new key: uninstall the previous version before installing (your data is not kept).**
 
 ## Layout
 
