@@ -21,9 +21,10 @@ class SubWatchWidgetProvider : HomeWidgetProvider() {
     ) {
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.subwatch_widget).apply {
-                setTextViewText(R.id.widget_total, widgetData.getString("sw_total", null) ?: "SubWatch")
-                setTextViewText(R.id.widget_next, widgetData.getString("sw_next", null) ?: "Add your subscriptions")
-                setTextViewText(R.id.widget_label, widgetData.getString("sw_label", null) ?: "This month")
+                // Before the app has written anything: the phone-language words from res/values{,-hi,-pa}.
+                setTextViewText(R.id.widget_total, widgetData.getString("sw_total", null) ?: context.getString(R.string.widget_total))
+                setTextViewText(R.id.widget_next, widgetData.getString("sw_next", null) ?: context.getString(R.string.widget_none))
+                setTextViewText(R.id.widget_label, widgetData.getString("sw_label", null) ?: context.getString(R.string.widget_label))
                 setOnClickPendingIntent(
                     R.id.widget_root,
                     HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),

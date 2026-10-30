@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's own words, shown until the app writes the first figures (SubWatchWidgetProvider.kt).
+     Keep in step with widget_label / widget_none in lib/l10n/strings.dart. Hindi: values-hi, Punjabi: values-pa. -->
 <resources>
     <string name="subwatch_widget_description">This month\'s subscription total and the next renewal</string>
+    <string name="widget_label">This month</string>
+    <string name="widget_total">SubWatch</string>
+    <string name="widget_none">Add your subscriptions</string>
 </resources>

@@ -1,8 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Reminders: put back after the phone restarts. Notifications themselves
          (POST_NOTIFICATIONS) are declared by flutter_local_notifications. No
          exact-alarm permission: a reminder a few minutes late is fine. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- No internet. SubWatch sends nothing anywhere; the only library that asks for
+         INTERNET is Google's logging transport (com.google.android.datatransport,
+         pulled in by ML Kit's bundled text recognition for the screenshot reader),
+         which the release build must not have. The OCR model is inside the APK and
+         works offline. Debug builds get INTERNET back from src/debug for Flutter's
+         hot reload only. Checked on the merged manifest, 30 Oct 2026. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
 
     <application
         android:label="SubWatch"

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hindi; the same words as 'hi' in lib/l10n/strings.dart. -->
+<resources>
+    <string name="subwatch_widget_description">इस महीने का सब्सक्रिप्शन कुल और अगला रिन्यूअल</string>
+    <string name="widget_label">इस महीने</string>
+    <string name="widget_total">SubWatch</string>
+    <string name="widget_none">अपने सब्सक्रिप्शन जोड़ें</string>
+</resources>
