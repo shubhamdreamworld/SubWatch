@@ -103,3 +103,7 @@ a properly signed build. The key was created anew on 30 October 2026 for 1.0.1.
 - `android/app/src/main/kotlin/com/subwatch/subwatch/` — `PaymentListener` (detection),
   `SubWatchWidgetProvider` (widget), `MainActivity` (platform channel)
 - `test/` — 48 tests
+
+## Licence
+
+Meera Ventures' own code is under the MIT License (see LICENSE). Libraries it uses keep their own licences. The Plus Jakarta Sans font is under the SIL Open Font License (`fonts/OFL.txt`).
